@@ -1,14 +1,33 @@
 {
   "id": "atlasascendancy",
   "name": "Atlas Ascendancy",
-  "description": "A separate Atlas ascendancy with its own points, unlocked by completing the Atlas and socketing four Voidstones. Server half: choose, allocate and refund with /atlasasc; the effects apply to maps you open.",
+  "description": "A separate Atlas ascendancy with its own points, unlocked by completing the Atlas and socketing four Voidstones. Choose, allocate and refund in a panel on the Atlas passive tree or with /atlasasc; the effects apply to maps you open.",
   "author": "ShadowGhost31",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "compatibleClientVersions": [
     "0.9.1-beta"
   ],
   "kind": "feature",
   "depends": ["Game", "Atlas"],
   "leagues": "all",
-  "enabled": false
+  "nativeClient": {
+    "required": false,
+    "sdkVersionRange": ">=1.7.0 <2.0.0",
+    "supportedBuilds": ["3.29.3d", "3.29.3c"],
+    "assembly": "atlasascendancy.Client.dll",
+    "depends": [],
+    "overlays": [],
+    "replaces": [],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": [],
+    "serverHalf": {
+      "id": "atlasascendancy",
+      "minVersion": "0.3.0",
+      "supportsGracefulFallback": true,
+      "channelName": "atlasascendancy"
+    }
+  }
 }
