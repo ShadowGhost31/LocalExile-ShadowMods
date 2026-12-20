@@ -7,9 +7,10 @@ namespace LocalExile.Mods.AtlasAscendancy.Client;
 /// <summary>What the panel shows: the latest definitions and state, whether an answer is awaited, the last answer,
 /// whether actions wait a moment (<paramref name="Hold"/>: the state may be old, or an answer has just rebuilt the panel),
 /// and whether the native wheel below the Atlas tree shows the passives (<paramref name="Wheel"/>: the panel then keeps
-/// only the points, the change of ascendancy and how to use the wheel).</summary>
+/// only the points, the change of ascendancy and how to use the wheel), and whether the game's own ascendancy button
+/// opens that wheel (<paramref name="NativeButton"/>).</summary>
 internal sealed record PanelData(AtlasAscDefinitions? Defs, AtlasAscState? State, bool Busy, string? Status, bool StatusIsError,
-    bool Hold = false, bool Wheel = false);
+    bool Hold = false, bool Wheel = false, bool NativeButton = false);
 
 /// <summary>What the panel's buttons ask the mod to do.</summary>
 internal interface IAscCommands
@@ -106,7 +107,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
             else if (state.Choice is null || _view == View.Pick || tree is null)
                 y = Pick(ui, y, state, defs, canAct, switching: state.Choice is not null);
             else
-                y = Main(ui, y, state, defs, tree, canAct, data.Wheel);
+                y = Main(ui, y, state, defs, tree, canAct, data.Wheel, data.NativeButton);
 
             ui.Divider(Pad, y + 4f, Inner);
             y = ui.Text(Pad, y + 14f, Inner, FooterMaps, UiLayout.SmallFont, Colour.Dim, 22f);
@@ -264,7 +265,8 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         return y + 54f;
     }
 
-    float Main(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs, AscTree tree, bool canAct, bool wheel)
+    float Main(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs, AscTree tree, bool canAct, bool wheel,
+        bool nativeButton)
     {
         int spent = AscTree.Spent(state);
         int left = Math.Max(0, state.Earned - spent);
@@ -284,7 +286,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
                 "Refunding an inactive passive is free.", UiLayout.SmallFont, Colour.Warn, 22f);
 
         if (wheel)
-            y = WheelHint(ui, y + 8f, state, defs);
+            y = WheelHint(ui, y + 8f, state, defs, nativeButton);
         else
         {
             y = Tree(ui, y + 12f, state, tree, canAct);
@@ -304,11 +306,14 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     }
 
     /// <summary>With the native wheel: how to allocate and refund there, and what a refund costs.</summary>
-    static float WheelHint(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs)
+    static float WheelHint(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs, bool nativeButton)
     {
         y = ui.Text(Pad, y, Inner,
-            "Your Atlas Ascendancy passives are on the wheel below the Atlas tree. Click a highlighted passive to " +
-            "allocate it.", colour: Colour.Text) + 4f;
+            (nativeButton
+                ? "Your Atlas Ascendancy passives are on the wheel below the Atlas tree: open it with the ascendancy " +
+                  "button under the tree's centre. "
+                : "Your Atlas Ascendancy passives are on the wheel below the Atlas tree. ") +
+            "Click a highlighted passive to allocate it.", colour: Colour.Text) + 4f;
         var costs = defs.Costs;
         string points = costs.RefundRespecPoints <= 0
             ? "is free in the Atlas tree's refund mode"

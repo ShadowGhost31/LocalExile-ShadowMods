@@ -14,7 +14,12 @@ internal interface IAscWheels : IDisposable
     /// panel then leaves its passives to the wheel.</summary>
     bool IsShowing { get; }
 
-    /// <summary>Whether the wheel is drawn while the Atlas passive tree is open (the header button).</summary>
+    /// <summary>Whether the host draws the stock ascendancy button on the wheel and the points box in the Atlas header:
+    /// the player then opens and closes the wheel with that button, and <see cref="Visible"/> is not used.</summary>
+    bool NativeUi { get; }
+
+    /// <summary>Whether the wheel is drawn while the Atlas passive tree is open, when there is no stock button
+    /// (<see cref="NativeUi"/> false): the mod's header button sets it.</summary>
     bool Visible { get; set; }
 
     /// <summary>Shows the chosen ascendancy's wheel for <paramref name="state"/>, or hides it (none chosen, the state is
@@ -47,6 +52,30 @@ internal static class WheelProbe
     public static IAscWheels Create(IClientContext context, IWheelOwner owner) => AscWheels.Create(context, owner);
 }
 
+/// <summary>SDK members added after the first wheel release (the stock button and the points box). Kept apart and never
+/// inlined: on a host without them only the call fails (<see cref="MissingMemberException"/>), inside the caller's
+/// guard, and the mod keeps its own button and points text.</summary>
+internal static class NativeUiProbe
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static bool Supported(IAtlasAscendancyService service) => service.SupportsNativeUi;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static AtlasAscendancyDefinition WithButton(AtlasAscendancyDefinition definition) =>
+        definition with { ShowButton = true };
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static AtlasAscendancyWheelState WithPoints(AtlasAscendancyWheelState state, int? pointsLeft) =>
+        state with { PointsLeft = pointsLeft };
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void OnVisibleChanged(IAtlasAscendancyWheel wheel, Action<bool> handler, bool add)
+    {
+        if (add) wheel.VisibleChanged += handler;
+        else wheel.VisibleChanged -= handler;
+    }
+}
+
 /// <summary>
 /// One native wheel per ascendancy of the definitions (the client data has an Ascendancy row with the ascendancy's Id
 /// and PassiveSkills rows with the passives' Ids). Shows the chosen one with the three sets
@@ -56,6 +85,10 @@ internal static class WheelProbe
 /// </summary>
 internal sealed class AscWheels : IAscWheels
 {
+    // Wheel centre in Atlas graph units below the root: clear of the root's compass art and the "maps completed" label
+    // under it, and still reachable by panning at every zoom (3.29.3d).
+    const float WheelCentreY = 1500f;
+
     sealed class Entry(AtlasAscAscendancyInfo asc, IAtlasAscendancyWheel handle)
     {
         public AscTree Tree { get; } = AscTree.Of(asc);
@@ -63,6 +96,7 @@ internal sealed class AscWheels : IAscWheels
         public Action<AtlasAscendancyNodeClick>? OnClick { get; set; }
         public Action? OnAttached { get; set; }
         public Action<AtlasAscendancyDetachReason>? OnDetached { get; set; }
+        public Action<bool>? OnVisibleChanged { get; set; }
 
         /// <summary>Row Id to graph id, once the host resolved the nodes and they matched the definitions.</summary>
         public Dictionary<string, ushort>? Graph { get; set; }
@@ -85,7 +119,15 @@ internal sealed class AscWheels : IAscWheels
     WheelSets? _drawn;
     bool _drawnResolved;
     long _tag;
-    bool _visible = true;
+    // Without the stock button: the mod's header button opens the wheel.
+    bool _panelVisible = true;
+    // With the stock button: the player opens the wheel with it; it starts closed, as the character tree's does.
+    bool _buttonVisible;
+    // The registered wheels have the stock button and the points box.
+    bool _registeredNative;
+    int? _drawnPoints;
+    // The host predates SupportsNativeUi.
+    bool _oldHost;
     bool _disposed;
 
     AscWheels(IClientContext context, IWheelOwner owner, IAtlasAscendancyService service)
@@ -108,15 +150,42 @@ internal sealed class AscWheels : IAscWheels
     // Only once the host resolved the wheel's nodes: until then (or if it never does) the panel lists the passives.
     public bool IsShowing => !_disposed && _shown is { Failed: false, Graph: not null };
 
+    public bool NativeUi
+    {
+        get
+        {
+            if (_disposed || _oldHost || !IsAvailable) return false;
+            try
+            {
+                return NativeUiProbe.Supported(_service);
+            }
+            catch (MissingMemberException)
+            {
+                _oldHost = true;
+                return false;
+            }
+#pragma warning disable CA1031 // The stock button is an extra; without it the mod's own button opens the wheel.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                LogOnce("host:native ui", $"Atlas Ascendancy: the wheel host failed (native ui): {ex.Message}");
+                return false;
+            }
+        }
+    }
+
     public bool Visible
     {
-        get => _visible;
+        get => _panelVisible;
         set
         {
-            _visible = value;
+            _panelVisible = value;
+            if (_registeredNative) return;
             foreach (var entry in _entries.Values) Host(() => entry.Handle.Visible = value, "visible");
         }
     }
+
+    bool EffectiveVisible => _registeredNative ? _buttonVisible : _panelVisible;
 
     public void Update(AtlasAscDefinitions? defs, AtlasAscState? state)
     {
@@ -148,16 +217,19 @@ internal sealed class AscWheels : IAscWheels
 
     void Register(AtlasAscDefinitions? defs)
     {
-        if (defs?.Hash is not { } hash || hash == _registeredHash) return;
+        bool native = NativeUi;
+        if (defs?.Hash is not { } hash || (hash == _registeredHash && native == _registeredNative)) return;
         DisposeEntries();
         _registeredHash = hash;
+        _registeredNative = native;
         foreach (var asc in defs.Ascendancies ?? [])
         {
             if (string.IsNullOrWhiteSpace(asc?.Id) || _entries.ContainsKey(asc.Id)) continue;
             IAtlasAscendancyWheel handle;
             try
             {
-                handle = _service.Register(new AtlasAscendancyDefinition(asc.Id));
+                var definition = new AtlasAscendancyDefinition(asc.Id, CentreY: WheelCentreY);
+                handle = _service.Register(native ? NativeUiProbe.WithButton(definition) : definition);
             }
 #pragma warning disable CA1031 // A wheel that cannot be registered leaves its passives to the panel.
             catch (Exception ex)
@@ -174,7 +246,17 @@ internal sealed class AscWheels : IAscWheels
             handle.NodeClicked += entry.OnClick;
             handle.Attached += entry.OnAttached;
             handle.Detached += entry.OnDetached;
-            Host(() => handle.Visible = _visible, "visible");
+            if (native)
+            {
+                Action<bool> onVisible = visible => OnVisibleChanged(entry, visible);
+                if (Host(() =>
+                    {
+                        NativeUiProbe.OnVisibleChanged(handle, onVisible, add: true);
+                        return true;
+                    }, false, "visible event"))
+                    entry.OnVisibleChanged = onVisible;
+            }
+            Host(() => handle.Visible = EffectiveVisible, "visible");
             _entries[asc.Id] = entry;
         }
     }
@@ -187,12 +269,16 @@ internal sealed class AscWheels : IAscWheels
             handle.NodeClicked -= entry.OnClick;
             handle.Attached -= entry.OnAttached;
             handle.Detached -= entry.OnDetached;
+            if (entry.OnVisibleChanged is { } onVisible)
+                Host(() => NativeUiProbe.OnVisibleChanged(handle, onVisible, add: false), "visible event");
             Host(handle.Dispose, "dispose");
         }
         _entries.Clear();
         _registeredHash = null;
+        _registeredNative = false;
         _shown = null;
         _drawn = null;
+        _drawnPoints = null;
     }
 
     // ---- drawing ----
@@ -209,20 +295,29 @@ internal sealed class AscWheels : IAscWheels
 
         var sets = WheelModel.Sets(entry.Tree, state);
         bool resolved = entry.Graph is not null;
+        // The header box shows the points left to spend; at 0 it is hidden, as the character tree's box is.
+        int left = Math.Max(0, state.Earned - AscTree.Spent(state));
+        int? pointsLeft = _registeredNative && left > 0 ? left : null;
         if (_shown == entry && _drawn is not null && _drawn.SameAs(sets) && _drawnResolved == resolved
-            && Host(() => entry.Handle.IsShown, false, "shown"))
+            && _drawnPoints == pointsLeft && Host(() => entry.Handle.IsShown, false, "shown"))
             return;
 
         // Before the host resolved the nodes the graph ids are unknown: claim the slot with an empty state (so the
         // host attaches the wheel), then draw the sets on Attached.
         long tag = ++_tag;
-        var wheelState = resolved
+        var plain = resolved
             ? new AtlasAscendancyWheelState(GraphIds(entry, sets.Allocated), GraphIds(entry, sets.Allocatable),
                 GraphIds(entry, sets.Refundable), tag)
             : new AtlasAscendancyWheelState([], [], [], tag);
+        var wheelState = _registeredNative
+            ? Host(() => NativeUiProbe.WithPoints(plain, pointsLeft), plain, "points")
+            : plain;
+        // Another ascendancy's wheel (a change of ascendancy): it opens as the previous one was.
+        if (_shown != entry) Host(() => entry.Handle.Visible = EffectiveVisible, "visible");
         // Set before Show: a host that raises Attached or Detached inside Show still finds the wheel it is about.
         _shown = entry;
         _drawn = sets;
+        _drawnPoints = pointsLeft;
         _drawnResolved = resolved;
         bool shown = Host(() => entry.Handle.Show(wheelState), false, "show");
         if (!shown)
@@ -276,6 +371,7 @@ internal sealed class AscWheels : IAscWheels
         if (_shown is not { } entry) return;
         _shown = null;
         _drawn = null;
+        _drawnPoints = null;
         Host(entry.Handle.Hide, "hide");
         _owner.OnWheelChanged();
     }
@@ -321,6 +417,8 @@ internal sealed class AscWheels : IAscWheels
                 // Ours, or the Atlas closed: the host attaches the shown wheel again with its state.
                 return;
             case AtlasAscendancyDetachReason.SessionEnded:
+                // A new session starts with the wheel closed, as the host's button does.
+                _buttonVisible = false;
                 if (entry == _shown) Forget();
                 _owner.OnWheelSessionEnded();
                 return;
@@ -337,6 +435,14 @@ internal sealed class AscWheels : IAscWheels
                 _owner.OnWheelChanged();
                 return;
         }
+    }
+
+    /// <summary>The player opened or closed the wheel with the stock ascendancy button.</summary>
+    void OnVisibleChanged(Entry entry, bool visible)
+    {
+        if (_disposed || !_registeredNative || entry != _shown) return;
+        _buttonVisible = visible;
+        _context.Logger.Debug($"Atlas Ascendancy: the stock button {(visible ? "opened" : "closed")} the wheel.");
     }
 
     void OnAvailabilityChanged()
@@ -361,6 +467,7 @@ internal sealed class AscWheels : IAscWheels
     {
         _shown = null;
         _drawn = null;
+        _drawnPoints = null;
     }
 
     // ---- host calls: a faulty host must not take the mod down ----

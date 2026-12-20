@@ -71,8 +71,11 @@ come back from Atlas progress, the choice and allocations do not.
 - The client half (`Client/`, a LECE native client mod, optional) adds a button with the points spent and earned to the
   Atlas passive tree header; it opens a panel to choose or change the ascendancy. A LECE build with the Atlas ascendancy
   service also shows the chosen ascendancy as a wheel in the Atlas tree: click a highlighted passive to allocate it, or
-  use the Atlas tree's refund mode (Atlas Refund Points) or gold respec mode to refund one. Other LECE builds, or client
-  data without the wheel, fall back to the panel, which then lists the passives itself. The mod talks to the server on
+  use the Atlas tree's refund mode (Atlas Refund Points) or gold respec mode to refund one. Where that service also draws
+  the game's own ascendancy button and points box, the button on the wheel's edge opens and closes the wheel (it starts
+  closed), the Atlas header shows "N Ascendancy Points Left" (hidden at 0), and the header button no longer shows the
+  points. Other LECE builds, or client data without the wheel, fall back to the panel, which then lists the passives
+  itself. The mod talks to the server on
   its own channel (`AtlasAscendancyContract.cs`, PLAN.md 6.5); the server leaves LECE's own handshake to LocalExile and
   sends nothing to a client that has not spoken on that channel.
 - Client data (`client-assets/`, 3.29.3d only): `patches/atlasascendancy.datpatch.json` appends one `Ascendancy` row

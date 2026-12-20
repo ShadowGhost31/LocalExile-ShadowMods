@@ -9,6 +9,8 @@ namespace LocalExile.Mods.AtlasAscendancy.Client;
 /// passives and change it. On a LECE host with native Atlas ascendancy wheels (and the client data that adds the
 /// ascendancies), the chosen ascendancy's passives are on a stock-style wheel below the Atlas tree instead (allocate by
 /// clicking, refund in the Atlas tree's refund modes) and the panel keeps the points and the change of ascendancy.
+/// Where the host also draws the game's ascendancy button and points box, that button opens the wheel and the box shows
+/// the points left.
 /// Every click is a request to the server half (the mod's channel), which checks it, saves and answers with the new
 /// state; the client only mirrors the server's rules to draw what can be clicked. The button appears only once the
 /// server has answered, so a server without the server half shows nothing. Without this half the server's /atlasasc
@@ -339,7 +341,12 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             Act(new AtlasAscRefund(action.Node, action.Pay), fromWheel: true);
     }
 
-    void IWheelOwner.OnWheelChanged() => Redraw();
+    void IWheelOwner.OnWheelChanged()
+    {
+        // The stock points box may have come or gone: the header button shows the points only without it.
+        UpdateButton();
+        Redraw();
+    }
 
     void IWheelOwner.OnWheelAttached()
     {
@@ -362,7 +369,8 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void UpdateButton()
     {
         if (_context is not { } ctx || _state is not { } state || _buttonFailed) return;
-        string text = state.Choice is null
+        // With the stock points box in the Atlas header (and the stock button on the wheel) the points are there.
+        string text = state.Choice is null || (_wheels is { NativeUi: true, IsShowing: true })
             ? "Atlas Ascendancy"
             : $"Atlas Ascendancy ({AscTree.Spent(state)}/{state.Earned})";
         if (_button is not null && text == _buttonText) return;
@@ -416,7 +424,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         try
         {
             _panel.Render(new PanelData(_defs, _state, _busy, _status, _statusIsError, Hold: _stale || _settle is not null,
-                Wheel: _wheels?.IsShowing == true));
+                Wheel: _wheels?.IsShowing == true, NativeButton: _wheels is { NativeUi: true, IsShowing: true }));
         }
 #pragma warning disable CA1031 // A broken panel must not take the game down; the chat command still works.
         catch (Exception ex)
