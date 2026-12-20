@@ -1,3 +1,7 @@
+// The NMOD envelope, the rate limit and the JSON helpers are adapted from the passiveloadouts mod
+// (Server/ClientBridge.cs) by Tippz, LocalExile-Mods commit a5748c5 (https://github.com/LocalExile/LocalExile-Mods),
+// licensed under the Apache License, Version 2.0. Changed by ShadowGhost31 for Atlas Ascendancy.
+
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;

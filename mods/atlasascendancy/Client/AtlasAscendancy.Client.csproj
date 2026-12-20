@@ -1,4 +1,7 @@
 <Project>
+  <!-- Adapted from the passiveloadouts mod's Client/PassiveLoadouts.Client.csproj, LocalExile-Mods commit a5748c5
+       (https://github.com/LocalExile/LocalExile-Mods), licensed under the Apache License, Version 2.0. Changed by
+       ShadowGhost31 for Atlas Ascendancy. -->
   <!-- LECE client plugin for atlasascendancy: builds atlasascendancy.Client.dll.
        Resolves LocalExile.Client.Sdk from:
          1. NativeModsRoot (a LocalExile-ClientExtender checkout)

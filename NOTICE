@@ -1,0 +1,14 @@
+LocalExile-ShadowMods
+Copyright 2026 ShadowGhost31
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository includes code adapted from LocalExile-Mods
+(https://github.com/LocalExile/LocalExile-Mods, commit a5748c5), licensed under the Apache License, Version 2.0,
+and changed for this repository:
+
+- mods/atlasascendancy/Server/AscBridge.cs: the NMOD envelope, the rate limit and the JSON helpers, from the
+  passiveloadouts mod (mods/passiveloadouts/Server/ClientBridge.cs) by Tippz.
+- mods/atlasascendancy/Client/AtlasAscendancy.Client.csproj: from the passiveloadouts mod's client project
+  (mods/passiveloadouts/Client/PassiveLoadouts.Client.csproj).
+- mods/Directory.Build.props: from LocalExile-Mods' mods/Directory.Build.props.

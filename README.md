@@ -89,5 +89,6 @@ tools/package.py            builds a mod's release ZIP
 
 ## License
 
-TODO: not chosen yet. Parts of `mods/atlasascendancy` and `mods/Directory.Build.props` are adapted from
-[LocalExile-Mods](https://github.com/LocalExile/LocalExile-Mods), which is licensed under the Apache License 2.0.
+Apache License 2.0 ([LICENSE](LICENSE)). Parts of `mods/atlasascendancy` and `mods/Directory.Build.props` are adapted
+from [LocalExile-Mods](https://github.com/LocalExile/LocalExile-Mods), also Apache License 2.0; [NOTICE](NOTICE) lists
+them. Every release ZIP carries both files.

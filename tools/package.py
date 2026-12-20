@@ -126,6 +126,12 @@ def collect(folder, manifest, mod_id, server_out, client_out):
             entries[name] = folder / name
         elif name in entries:
             fail(f"the build output has {name}, but mods/{mod_id}/ has none")
+    # The repository's license and notice go with every package (Apache License 2.0, section 4 (a) and (d)).
+    root = folder.parent.parent
+    for name in ("LICENSE", "NOTICE"):
+        if not (root / name).is_file():
+            fail(f"the repository has no {name}")
+        entries[name] = root / name
     client = manifest.get("nativeClient")
     if isinstance(client, dict):
         if client.get("assembly"):
