@@ -310,10 +310,15 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
             "Your Atlas Ascendancy passives are on the wheel below the Atlas tree. Click a highlighted passive to " +
             "allocate it.", colour: Colour.Text) + 4f;
         var costs = defs.Costs;
+        string points = costs.RefundRespecPoints <= 0
+            ? "is free in the Atlas tree's refund mode"
+            : $"costs {N(costs.RefundRespecPoints)} Atlas Refund Point(s) in the Atlas tree's refund mode";
+        string gold = costs.RefundGold <= 0
+            ? "free in its gold respec mode"
+            : $"{N(costs.RefundGold)} gold in its gold respec mode";
         string price = state.FreeRespec
             ? "Refunds are free."
-            : $"A refund costs {N(costs.RefundRespecPoints)} Atlas Refund Point(s) in the Atlas tree's refund mode, or " +
-                $"{N(costs.RefundGold)} gold in its gold respec mode. Refunding an inactive passive is free.";
+            : $"A refund {points}, or {gold}. Refunding an inactive passive is free.";
         return ui.Text(Pad, y, Inner,
             "To refund a passive, switch the Atlas tree to a refund mode and click it. " + price,
             UiLayout.SmallFont, Colour.Muted, 22f) + 6f;

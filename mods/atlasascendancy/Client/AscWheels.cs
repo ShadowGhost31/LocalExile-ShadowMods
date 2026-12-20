@@ -93,10 +93,11 @@ internal sealed class AscWheels : IAscWheels
         _context = context;
         _owner = owner;
         _service = service;
-        _service.AvailabilityChanged += OnAvailabilityChanged;
-        context.Logger.Info(service.IsAvailable
+        Host(() => _service.AvailabilityChanged += OnAvailabilityChanged, "subscribe");
+        context.Logger.Info(IsAvailable
             ? "Atlas Ascendancy: native Atlas ascendancy wheels are available."
-            : $"Atlas Ascendancy: native Atlas ascendancy wheels are not available ({service.Reason}); the panel shows the passives.");
+            : $"Atlas Ascendancy: native Atlas ascendancy wheels are not available " +
+                $"({Host(() => _service.Reason, AtlasAscendancyUnavailable.NotSupported, "reason")}); the panel shows the passives.");
     }
 
     public static AscWheels Create(IClientContext context, IWheelOwner owner) =>
@@ -104,7 +105,8 @@ internal sealed class AscWheels : IAscWheels
 
     public bool IsAvailable => !_disposed && Host(() => _service.IsAvailable, false, "available");
 
-    public bool IsShowing => !_disposed && _shown is { Failed: false };
+    // Only once the host resolved the wheel's nodes: until then (or if it never does) the panel lists the passives.
+    public bool IsShowing => !_disposed && _shown is { Failed: false, Graph: not null };
 
     public bool Visible
     {
@@ -157,7 +159,9 @@ internal sealed class AscWheels : IAscWheels
             {
                 handle = _service.Register(new AtlasAscendancyDefinition(asc.Id));
             }
-            catch (ArgumentException ex)
+#pragma warning disable CA1031 // A wheel that cannot be registered leaves its passives to the panel.
+            catch (Exception ex)
+#pragma warning restore CA1031
             {
                 LogOnce($"register:{asc.Id}", $"Atlas Ascendancy: cannot register the wheel of {asc.Id} ({ex.Message}).");
                 continue;
@@ -195,6 +199,7 @@ internal sealed class AscWheels : IAscWheels
 
     void Draw(Entry entry, AtlasAscState state)
     {
+        bool wasShowing = IsShowing;
         Resolve(entry);
         if (entry.Failed)
         {
@@ -215,8 +220,11 @@ internal sealed class AscWheels : IAscWheels
             ? new AtlasAscendancyWheelState(GraphIds(entry, sets.Allocated), GraphIds(entry, sets.Allocatable),
                 GraphIds(entry, sets.Refundable), tag)
             : new AtlasAscendancyWheelState([], [], [], tag);
+        // Set before Show: a host that raises Attached or Detached inside Show still finds the wheel it is about.
+        _shown = entry;
+        _drawn = sets;
+        _drawnResolved = resolved;
         bool shown = Host(() => entry.Handle.Show(wheelState), false, "show");
-        bool wasShowing = IsShowing;
         if (!shown)
         {
             LogOnce($"show:{entry.Id}", $"Atlas Ascendancy: cannot show the wheel of {entry.Id} " +
@@ -226,9 +234,6 @@ internal sealed class AscWheels : IAscWheels
         }
         else
         {
-            _shown = entry;
-            _drawn = sets;
-            _drawnResolved = resolved;
             _logged.Remove($"show:{entry.Id}");
         }
         if (wasShowing != IsShowing || !shown) _owner.OnWheelChanged();
@@ -294,12 +299,15 @@ internal sealed class AscWheels : IAscWheels
     void OnAttached(Entry entry)
     {
         if (_disposed || entry != _shown) return;
+        bool wasShowing = IsShowing;
         bool wasResolved = entry.Graph is not null;
         Resolve(entry);
         if (entry.Failed)
             HideShown();
         else if (!wasResolved && entry.Graph is not null && _state is not null)
             Draw(entry, _state);
+        // The nodes are known now: the panel leaves the passives to the wheel.
+        if (!entry.Failed && wasShowing != IsShowing) _owner.OnWheelChanged();
         _owner.OnWheelAttached();
     }
 

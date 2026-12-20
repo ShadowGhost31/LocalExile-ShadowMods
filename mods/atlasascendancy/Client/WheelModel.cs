@@ -81,14 +81,16 @@ internal static class WheelModel
 
     /// <summary>Whether to apply <paramref name="incoming"/> over the held state (contract: apply when its Rev is not
     /// below the held one). <paramref name="revFloor"/> is the highest Rev applied since the connection (or character)
-    /// changed, null when none; a state that is not <c>ok</c> carries Rev 0 and is always applied.</summary>
+    /// changed, null when none. Rev 0 (a state that is not <c>ok</c>, or a save never written: a new league, an owner
+    /// reset) starts the order again and is always applied.</summary>
     public static bool AcceptsState(long? revFloor, AtlasAscState incoming) =>
-        revFloor is not { } floor || incoming.Status != AtlasAscProtocol.StatusOk || incoming.Rev >= floor;
+        revFloor is not { } floor || incoming.Status != AtlasAscProtocol.StatusOk || incoming.Rev <= 0
+        || incoming.Rev >= floor;
 
-    /// <summary>The new floor after applying <paramref name="applied"/>: an ok state raises it, any other status (Rev 0:
-    /// owner reset, no Atlas) clears it.</summary>
+    /// <summary>The new floor after applying <paramref name="applied"/>: an ok state raises it, Rev 0 or any other
+    /// status clears it.</summary>
     public static long? FloorAfter(long? revFloor, AtlasAscState applied) =>
-        applied.Status != AtlasAscProtocol.StatusOk ? null : Math.Max(revFloor ?? 0, applied.Rev);
+        applied.Status != AtlasAscProtocol.StatusOk || applied.Rev <= 0 ? null : Math.Max(revFloor ?? 0, applied.Rev);
 
     /// <summary>
     /// Checks the client data's wheel nodes (row Id, is-start) against the definitions of <paramref name="tree"/>.

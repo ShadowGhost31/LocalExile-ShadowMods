@@ -83,6 +83,7 @@ come back from Atlas progress, the choice and allocations do not.
 - Installing the client data needs a LECE build that appends class-less `Ascendancy` rows and Atlas ascendancy
   `PassiveSkills` rows (LECE `DAT037`/`DAT038`). It changes the client's game data, so a server with it admits only
   clients with the same content, and its Gateway must skip class-less `Ascendancy` rows (LocalExile change pending).
+- The client half loads only on 3.29.3d (its data and the wheel are built for that client); on 3.29.3c use `/atlasasc`.
 - The mod does not use Atlas Tree Expansion.
 
-Requires LocalExile 0.9.1-beta or later.
+The server half requires LocalExile 0.9.1-beta or later; the client data also needs the Gateway change above.

@@ -71,6 +71,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         context.TrackDisposable(context.Net.On<AtlasAscState>(state => OnGameThread(() => OnState(state))));
         context.TrackDisposable(context.Net.On<AtlasAscReply>(reply => OnGameThread(() => OnReply(reply))));
         context.Game.Screens.ScreenChanged += OnScreenChanged;
+        context.Game.Screens.PreGameScreenChanged += OnPreGameScreenChanged;
         context.Game.Lifecycle.Disconnected += OnDisconnected;
         // A reload while in game: ask now, so the button is ready when the Atlas opens.
         if (context.Game.Screens.IsInGame) Request();
@@ -83,6 +84,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         if (_context is { } ctx)
         {
             ctx.Game.Screens.ScreenChanged -= OnScreenChanged;
+            ctx.Game.Screens.PreGameScreenChanged -= OnPreGameScreenChanged;
             ctx.Game.Lifecycle.Disconnected -= OnDisconnected;
         }
         _wheels?.Dispose();
@@ -119,6 +121,13 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         {
             // An older LECE host: no IGameServices.AtlasAscendancy (or its types). The panel does everything.
             ctx.Logger.Info("Atlas Ascendancy: this LECE host has no native Atlas ascendancy wheels; the panel shows the passives.");
+            return null;
+        }
+#pragma warning disable CA1031 // The wheel is an extra: a failing host must not stop the panel from loading.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            ctx.Logger.Error($"Atlas Ascendancy: cannot use the native Atlas ascendancy wheels ({ex.Message}); the panel shows the passives.");
             return null;
         }
     }
@@ -172,14 +181,17 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     {
         if (reply?.Code is null || _context is not { } ctx) return;
         Answered(reply.Code, reply.Message);
-        // A change was done but its state could not be sent: ask for it (after the server's spacing).
+        // A change was done but its state could not be sent: what is drawn is old, so no change goes out until the
+        // state arrives; ask for it (after the server's spacing).
         if (reply.Code == "ok")
         {
+            MarkStale();
             _rerequest?.Dispose();
             _rerequest = ctx.Scheduler.RunAfter(TimeSpan.FromMilliseconds(RequestSpacingMs), () =>
             {
                 _rerequest = null;
-                if (!_unloading) Request();
+                // A change in flight brings its own state; a request now would only be answered "busy".
+                if (!_unloading && !_busy) Request();
             });
         }
         Draw();
@@ -243,7 +255,15 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
 
     // ---- connection ----
 
-    void OnDisconnected(string? _) => OnGameThread(() =>
+    void OnDisconnected(string? _) => OnGameThread(ConnectionChanged);
+
+    void OnPreGameScreenChanged(PreGameScreenChangedEventArgs e)
+    {
+        // Character select or login: the next state may be another character's or league's.
+        if (e.Previous == PreGameScreen.InGame && e.Current != PreGameScreen.InGame) OnGameThread(ConnectionChanged);
+    }
+
+    void ConnectionChanged()
     {
         // The contract: drop the cache when the connection changes. The state stays drawn until the next one, but no
         // change goes out before it (the Rev order starts again).
@@ -253,7 +273,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _staleTimeout = null;
         CancelBusy();
         Draw();
-    });
+    }
 
     void IWheelOwner.OnWheelSessionEnded()
     {
@@ -282,8 +302,29 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
 
     void UpdateWheels()
     {
-        if (_unloading || _wheels is null) return;
-        _wheels.Update(_defs, _state);
+        if (_unloading || _wheels is null || _context is not { } ctx) return;
+        try
+        {
+            _wheels.Update(_defs, _state);
+        }
+#pragma warning disable CA1031 // The wheel is an extra: on any failure drop it and let the panel show the passives.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            ctx.Logger.Error($"Atlas Ascendancy: the native wheel failed; the panel shows the passives: {ex}");
+            var wheels = _wheels;
+            _wheels = null;
+            try
+            {
+                wheels.Dispose();
+            }
+#pragma warning disable CA1031
+            catch (Exception disposeEx)
+#pragma warning restore CA1031
+            {
+                ctx.Logger.Warn($"Atlas Ascendancy: cannot dispose the native wheel ({disposeEx.Message}).");
+            }
+        }
     }
 
     void IWheelOwner.OnWheelAction(WheelAction action)
@@ -337,6 +378,8 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         {
             _buttonFailed = true;
             ctx.Logger.Warn($"Atlas Ascendancy: cannot add the Atlas tree header button ({ex.Message}). Use /atlasasc.");
+            // Without the button nothing could show the wheel: show it always.
+            if (_wheels is not null) _wheels.Visible = true;
         }
     }
 
@@ -435,6 +478,8 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             _busyFromWheel = false;
             _status = NoAnswer;
             _statusIsError = true;
+            // The server may have made the change anyway: ask what it holds now.
+            Request();
             Draw();
         });
         Redraw();
@@ -450,6 +495,13 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         ctx.Net.Send(new AtlasAscRequest(_defs?.Hash));
 
         // Until the answer, what the panel shows may belong to another character or Atlas tree: no actions.
+        MarkStale();
+    }
+
+    /// <summary>What is drawn may be old until the next state: no change goes out (for at most the answer timeout).</summary>
+    void MarkStale()
+    {
+        if (_context is not { } ctx) return;
         _stale = true;
         _staleTimeout?.Dispose();
         _staleTimeout = ctx.Scheduler.RunAfter(AnswerTimeout, () =>
