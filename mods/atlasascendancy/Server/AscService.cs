@@ -223,8 +223,11 @@ internal sealed class AscService(IModContext mod, AscDefinitions defs, AscSettin
             {
                 try
                 {
-                    if (decision.Pay == AscPay.RespecPoints) await global::Game.SendAtlasSlots(player, "atlasasc refund");
-                    else if (decision.Pay == AscPay.Gold) await global::Program.WorldOf(player).AddGoldAsync(0, "atlasasc");
+                    // In the order of the game's own Atlas gold refund: the gold, then the Atlas slots, so the open
+                    // Atlas window shows the new gold as it does after a stock refund.
+                    if (decision.Pay == AscPay.Gold) await global::Program.WorldOf(player).AddGoldAsync(0, "atlasasc");
+                    if (decision.Pay is AscPay.RespecPoints or AscPay.Gold)
+                        await global::Game.SendAtlasSlots(player, "atlasasc refund");
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
