@@ -16,7 +16,7 @@
 | SRV | LocalExile/LocalExile | [`6d4c0b183`](https://github.com/LocalExile/LocalExile/tree/6d4c0b18387abc659cd803db8164b79ec6b1981e) (`main`; the Atlas, passive and modding code is unchanged since `b9aeb7736`) |
 | LECE | LocalExile/LocalExile-ClientExtender | [`0f69a2b`](https://github.com/LocalExile/LocalExile-ClientExtender/tree/0f69a2b48888c05a426336564c2d8f841364d639) (release 1.8.1) |
 | WP | LocalExile/Waypoint | [`c031d1e`](https://github.com/LocalExile/Waypoint/tree/c031d1e94f70c2bde2f04cb7500fa6c29141a46d) |
-| MODS | LocalExile/LocalExile-Mods | `a5748c5` |
+| MODS | LocalExile/LocalExile-Mods | [`a5748c5`](https://github.com/LocalExile/LocalExile-Mods/tree/a5748c544904fb32d3fff11ef532902e885bd9e8) |
 | DB | `client.db` extracted from the 3.29.3c client | local |
 
 References are written as `File.cs:line`. [Appendix B](#appendix-b-file-index) maps each file name to its repository and
@@ -709,7 +709,7 @@ client folder was never changed.
 | `passive-and-node-systems.md`, `content-and-assets.md`, `ui-and-screens.md`, `capabilities-and-limits.md`, `server-bridge.md` | LECE | [docs/guides/](https://github.com/LocalExile/LocalExile-ClientExtender/tree/0f69a2b48888c05a426336564c2d8f841364d639/docs/guides) |
 | `passive-graph-api-rfc.md` | LECE | [docs/architecture/passive-graph-api-rfc.md](https://github.com/LocalExile/LocalExile-ClientExtender/blob/0f69a2b48888c05a426336564c2d8f841364d639/docs/architecture/passive-graph-api-rfc.md) |
 | `DualModPackageValidator.cs` (WP) | WP | [src/Launcher.Core/NativeMods/Waypoint/DualModPackageValidator.cs](https://github.com/LocalExile/Waypoint/blob/c031d1e94f70c2bde2f04cb7500fa6c29141a46d/src/Launcher.Core/NativeMods/Waypoint/DualModPackageValidator.cs) |
-| `EndlessStrand.Forge.cs`, `EndlessStrand.Milestones.cs` | MODS | `mods/endlessstrand/Server/` |
-| `PassiveMultiplierMod.cs` | MODS | `mods/passivemultiplier/Server/` |
-| `ServerBridgeLite.cs` | MODS | `mods/necropolis/Server/` |
-| `LootToolsMod.cs`, `NativeBridgeProtocol.cs` | MODS | `mods/loottools/Server/` |
+| `EndlessStrand.Forge.cs`, `EndlessStrand.Milestones.cs` | MODS | [mods/endlessstrand/Server/](https://github.com/LocalExile/LocalExile-Mods/tree/a5748c544904fb32d3fff11ef532902e885bd9e8/mods/endlessstrand/Server) |
+| `PassiveMultiplierMod.cs` | MODS | [mods/passivemultiplier/Server/](https://github.com/LocalExile/LocalExile-Mods/tree/a5748c544904fb32d3fff11ef532902e885bd9e8/mods/passivemultiplier/Server) |
+| `ServerBridgeLite.cs` | MODS | [mods/necropolis/Server/](https://github.com/LocalExile/LocalExile-Mods/tree/a5748c544904fb32d3fff11ef532902e885bd9e8/mods/necropolis/Server) |
+| `LootToolsMod.cs`, `NativeBridgeProtocol.cs` | MODS | [mods/loottools/Server/](https://github.com/LocalExile/LocalExile-Mods/tree/a5748c544904fb32d3fff11ef532902e885bd9e8/mods/loottools/Server) |
