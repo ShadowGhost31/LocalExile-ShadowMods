@@ -1,8 +1,9 @@
 # Atlas Ascendancy
 
-> **Status: server half.** Points, the choice, allocation, refunds, changes and the map effects work, through the
-> `/atlasasc` chat command. The Atlas passive tree does not show the ascendancy yet (the client half, [PLAN.md](PLAN.md)
-> sections 5-6). The mod ships disabled.
+> **Status: in development, not released.** Points, the choice, allocation, refunds, changes and the map effects work
+> on the server, through the `/atlasasc` chat command. The client half (the ascendancy wheel in the Atlas passive tree)
+> needs LocalExile Client Extender features that are not released yet; until they are, it falls back to a temporary
+> panel.
 
 A separate ascendancy for the Atlas, with its own points. The finished mod shows it in the Atlas passive tree the way a
 character's ascendancy is shown in the character tree.
@@ -82,7 +83,8 @@ come back from Atlas progress, the choice and allocations do not.
   whole-file replacement, so another mod replacing the Atlas graph conflicts with this one.
 - Installing the client data needs a LECE build that appends class-less `Ascendancy` rows and Atlas ascendancy
   `PassiveSkills` rows (LECE `DAT037`/`DAT038`). It changes the client's game data, so a server with it admits only
-  clients with the same content, and its Gateway must skip class-less `Ascendancy` rows (LocalExile change pending).
+  clients with the same content, and its Gateway must skip class-less `Ascendancy` rows (LocalExile pull request
+  [#2547](https://github.com/LocalExile/LocalExile/pull/2547), not merged yet).
 - The client half loads only on 3.29.3d (its data and the wheel are built for that client); on 3.29.3c use `/atlasasc`.
 - The mod does not use Atlas Tree Expansion.
 

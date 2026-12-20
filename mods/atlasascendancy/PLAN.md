@@ -597,7 +597,8 @@ client folder was never changed.
 
 ## 10. Milestones
 
-- [x] Design plan and follow-up research (this PR)
+- [x] Design plan and follow-up research (LocalExile-Mods PR #193, closed: community mods live in their authors' own
+      repositories, so the mod moved here)
 - [x] Spike D0 and **stage A** (section 8.1: FAIL-A3 without a crash); baseline and protocol stages not run
 - [x] Server half: state, derived points, triggers, choose/allocate/refund/switch with payments, `/atlasasc`; full cycle
       through chat on 3.29.3d (3.29.3c not run)
@@ -605,7 +606,8 @@ client folder was never changed.
 - [ ] Effects: check the exclusions (anomalies, pinnacles, invitations) and The Cartographer's nodes in a live map
 - [x] Server end of the client protocol (definitions, state, requests over the mod channel)
 - [ ] LECE RFC: draw an ascendancy group in the Atlas tree (L2/L3); then the native client half
-- [ ] Contingency client half (section 6.8): a LECE panel was built and tested locally; not shipped, by decision
+- [x] Contingency client half (section 6.8): a LECE panel, now in `Client/` as the temporary fallback until the native
+      Atlas wheel ships
 - [-] Upstream LocalExile PR S6 (+S7): not needed for the server half (refresh on existing events, copied roll); the
       doc fixes can go in a separate docs PR
 - [ ] LECE RFC and PRs: L1/L1b, L2, L3 with click routing, L5 helpers, L6, graph-Id reservation (stage A failed, so
@@ -622,9 +624,10 @@ client folder was never changed.
 - Upstream LocalExile PRs carry no committed tests (SRV `AGENTS.md:48` at `6d4c0b183`, `review-checklist.md:59-60`);
   gameplay changes are checked in game with `logs\`; the PR description names the layer.
 - Upstream hooks name no mod: S6 is "Atlas window opened" for any subscriber.
-- When this mod first depends on an unmerged LocalExile PR, this PR gets the `Requires LocalExile Update` label and a
-  link to it.
-- Mod changes stay inside `mods/atlasascendancy/`; the version goes up with the first functional change.
+- Changes this mod needs in LocalExile or LocalExile Client Extender go as general hooks in pull requests to those
+  repositories. A release of this repository names the LocalExile and LECE versions it needs
+  (`compatibleClientVersions`, `nativeClient.sdkVersionRange`) and comes only after those versions are out.
+- Mod changes stay inside `mods/atlasascendancy/`; the version goes up with every release.
 
 ## Appendix A: UI strings (draft)
 
