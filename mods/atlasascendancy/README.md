@@ -67,11 +67,16 @@ come back from Atlas progress, the choice and allocations do not.
   (`atlasascendancy.state`); it never changes the Atlas keys, Atlas points or `AtlasPointRules.PointsHook`.
 - Map effects add to a map's Atlas stats when it opens, so they stack with Atlas passives and other mods that add map
   modifiers.
-- The client half will add gameplay tables (`PassiveSkills`, `Ascendancy`) and needs new LECE features (PLAN.md sections
-  6.2 and 8.1: the stock client leaves ascendancy rows out of the Atlas tree); a server that installs it will admit only
-  clients with the same LECE content. The server already answers the client protocol on the mod channel
-  (`AtlasAscendancyContract.cs`, PLAN.md 6.5). It leaves LECE's own handshake to LocalExile and sends nothing to a
-  client that has not spoken on that channel.
+- The client half (`Client/`, a LECE native client mod, optional) adds a button with the points spent and earned to the
+  Atlas passive tree header; it opens a panel to choose or change the ascendancy. A LECE build with the Atlas ascendancy
+  service also shows the chosen ascendancy as a wheel in the Atlas tree: click a highlighted passive to allocate it, or
+  use the Atlas tree's refund mode (Atlas Refund Points) or gold respec mode to refund one. Other LECE builds, or client
+  data without the wheel, fall back to the panel, which then lists the passives itself. The mod talks to the server on
+  its own channel (`AtlasAscendancyContract.cs`, PLAN.md 6.5); the server leaves LECE's own handshake to LocalExile and
+  sends nothing to a client that has not spoken on that channel.
+- TODO: the client data is not shipped yet. The wheel needs `Ascendancy` and `PassiveSkills` rows whose ids are the
+  passive ids in `definitions.json`, and the passive tree graph with them; delivering them needs LECE L6 (PLAN.md 6.2,
+  8.1), and a server that installs them will admit only clients with the same LECE content.
 - The mod does not use Atlas Tree Expansion.
 
 Requires LocalExile 0.9.1-beta or later.

@@ -4,10 +4,12 @@ using LocalExile.Client.Sdk.Engine;
 
 namespace LocalExile.Mods.AtlasAscendancy.Client;
 
-/// <summary>What the panel shows: the latest definitions and state, whether an answer is awaited, the last answer, and
-/// whether actions wait a moment (<paramref name="Hold"/>: the state may be old, or an answer has just rebuilt the panel).</summary>
+/// <summary>What the panel shows: the latest definitions and state, whether an answer is awaited, the last answer,
+/// whether actions wait a moment (<paramref name="Hold"/>: the state may be old, or an answer has just rebuilt the panel),
+/// and whether the native wheel below the Atlas tree shows the passives (<paramref name="Wheel"/>: the panel then keeps
+/// only the points, the change of ascendancy and how to use the wheel).</summary>
 internal sealed record PanelData(AtlasAscDefinitions? Defs, AtlasAscState? State, bool Busy, string? Status, bool StatusIsError,
-    bool Hold = false);
+    bool Hold = false, bool Wheel = false);
 
 /// <summary>What the panel's buttons ask the mod to do.</summary>
 internal interface IAscCommands
@@ -102,7 +104,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
             else if (state.Choice is null || _view == View.Pick || tree is null)
                 y = Pick(ui, y, state, defs, canAct, switching: state.Choice is not null);
             else
-                y = Main(ui, y, state, defs, tree, canAct);
+                y = Main(ui, y, state, defs, tree, canAct, data.Wheel);
 
             ui.Divider(Pad, y + 4f, Inner);
             y = ui.Text(Pad, y + 14f, Inner, FooterMaps, UiLayout.SmallFont, Colour.Dim, 22f);
@@ -262,7 +264,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         return y + 54f;
     }
 
-    float Main(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs, AscTree tree, bool canAct)
+    float Main(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs, AscTree tree, bool canAct, bool wheel)
     {
         int spent = AscTree.Spent(state);
         int left = Math.Max(0, state.Earned - spent);
@@ -280,10 +282,14 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
                 $"{N(dormant.Count)} passive(s) inactive: you have fewer Atlas Ascendancy Points than you spent. " +
                 "Refunding an inactive passive is free.", UiLayout.SmallFont, Colour.Warn, 22f);
 
-        y = Tree(ui, y + 12f, state, tree, canAct);
-
-        ui.Divider(Pad, y + 4f, Inner);
-        y = Details(ui, y + 16f, state, defs, tree, canAct);
+        if (wheel)
+            y = WheelHint(ui, y + 8f, state, defs);
+        else
+        {
+            y = Tree(ui, y + 12f, state, tree, canAct);
+            ui.Divider(Pad, y + 4f, Inner);
+            y = Details(ui, y + 16f, state, defs, tree, canAct);
+        }
 
         ui.Divider(Pad, y + 4f, Inner);
         y += 16f;
@@ -295,6 +301,22 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         }, canSwitch);
         ui.Label(Pad + 316f, y, Inner - 316f, 40f, SwitchPrice(state, defs), UiLayout.SmallFont, Colour.Muted);
         return y + 48f;
+    }
+
+    /// <summary>With the native wheel: how to allocate and refund there, and what a refund costs.</summary>
+    static float WheelHint(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs)
+    {
+        y = ui.Text(Pad, y, Inner,
+            "Your Atlas Ascendancy passives are on the wheel below the Atlas tree. Click a highlighted passive to " +
+            "allocate it.", colour: Colour.Text) + 4f;
+        var costs = defs.Costs;
+        string price = state.FreeRespec
+            ? "Refunds are free."
+            : $"A refund costs {N(costs.RefundRespecPoints)} Atlas Refund Point(s) in the Atlas tree's refund mode, or " +
+                $"{N(costs.RefundGold)} gold in its gold respec mode. Refunding an inactive passive is free.";
+        return ui.Text(Pad, y, Inner,
+            "To refund a passive, switch the Atlas tree to a refund mode and click it. " + price,
+            UiLayout.SmallFont, Colour.Muted, 22f) + 6f;
     }
 
     float Tree(UiLayout ui, float y, AtlasAscState state, AscTree tree, bool canAct)

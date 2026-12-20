@@ -14,6 +14,9 @@ internal sealed class AscTree
 
     public AtlasAscAscendancyInfo Ascendancy { get; }
     public AtlasAscNodeInfo? Start { get; }
+
+    /// <summary>Every passive once (the first of a repeated Id), in the order of the definitions.</summary>
+    public IReadOnlyList<AtlasAscNodeInfo> Nodes { get; }
     public IReadOnlyList<IReadOnlyList<AtlasAscNodeInfo>> Columns { get; }
     public int Rows => Columns.Count == 0 ? 0 : Columns.Max(c => c.Count);
 
@@ -22,6 +25,7 @@ internal sealed class AscTree
         Ascendancy = asc;
         foreach (var node in asc.Nodes ?? []) _byId.TryAdd(node.Id, node);
         var nodes = _byId.Values.ToList();
+        Nodes = nodes;
         Start = nodes.FirstOrDefault(n => n.Start);
 
         // Links both ways, in the order of the definitions.
