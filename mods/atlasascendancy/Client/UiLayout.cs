@@ -38,10 +38,12 @@ internal sealed class UiLayout(float width)
     public const string LargeCapsFont = "Fonts.LargeSC";
 
     // Rough widths of one character in 1600-high UI units, used to wrap and shorten text so that no label wraps by
-    // itself (a wrapped label overlaps the next row).
-    const float SmallCharWidth = 9f;
-    const float NormalCharWidth = 11.5f;
-    const float CapsCharWidth = 13f;
+    // itself (a wrapped label overlaps the next row). Measured on screen: about 14.3 for the normal font and 9.9 for the
+    // small one, so these leave a margin. Button captions use their own measure (they did not overflow).
+    const float SmallCharWidth = 10.5f;
+    const float NormalCharWidth = 15f;
+    const float CapsCharWidth = 16f;
+    const float ButtonCharWidth = 11.5f;
 
     readonly StringBuilder _body = new();
     readonly List<(string Id, string Text)> _labels = [];
@@ -90,7 +92,7 @@ internal sealed class UiLayout(float width)
         _body.Append(
             $"    begin Button\n        id = {id};\n        location = {N(x)}, {N(y)};\n        size = {N(w)}, {N(h)};\n" +
             "        mouse_enabled = true;\n        text = \"\";\n    end\n");
-        _buttons.Add(new ButtonSpec(id, Fit(text, w - 16f, NormalFont), onClick, enabled, tooltip));
+        _buttons.Add(new ButtonSpec(id, Fit(text, w - 16f, ButtonCharWidth), onClick, enabled, tooltip));
         Grow(y + h);
     }
 
@@ -133,10 +135,12 @@ internal sealed class UiLayout(float width)
     };
 
     /// <summary>Shortens <paramref name="text"/> to what fits <paramref name="width"/> in <paramref name="font"/>.</summary>
-    public static string Fit(string text, float width, string font)
+    public static string Fit(string text, float width, string font) => Fit(text, width, CharWidth(font));
+
+    static string Fit(string text, float width, float charWidth)
     {
         text = Clean(text);
-        int max = Math.Max(4, (int)(width / CharWidth(font)));
+        int max = Math.Max(4, (int)(width / charWidth));
         return text.Length <= max ? text : text[..(max - 1)].TrimEnd() + "…";
     }
 
