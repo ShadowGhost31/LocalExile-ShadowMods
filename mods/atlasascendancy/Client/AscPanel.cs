@@ -268,8 +268,9 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     {
         int spent = AscTree.Spent(state);
         int left = Math.Max(0, state.Earned - spent);
-        y = Line(ui, y, $"Atlas Ascendancy Points: {N(spent)}/{N(state.Earned)} spent (up to {N(defs.MaxPoints)})" +
-            (left > 0 ? $" — {N(left)} to spend" : ""), left > 0 ? Colour.Good : Colour.Text);
+        // Short enough for one line of the panel (about 50 characters).
+        y = Line(ui, y, $"Points: {N(spent)}/{N(state.Earned)} spent" + (left > 0 ? $", {N(left)} to spend" : "") +
+            $" (at most {N(defs.MaxPoints)})", left > 0 ? Colour.Good : Colour.Text);
         y = state.ActivePreset < 0
             ? Line(ui, y, "Active Atlas tree: unknown", Colour.Warn)
             : Line(ui, y, $"Active Atlas tree: {Roman(state.ActivePreset + 1)} — " +
@@ -466,10 +467,11 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     static string? Wallet(AtlasAscState state)
     {
         var parts = new List<string>(3);
-        if (state.RespecPoints >= 0) parts.Add($"Atlas Refund Points: {N(state.RespecPoints)}");
+        if (state.RespecPoints >= 0) parts.Add($"Refund Points: {N(state.RespecPoints)}");
         if (state.Gold >= 0) parts.Add($"Gold: {N(state.Gold)}");
         if (state.Orbs >= 0) parts.Add($"Orbs of Unmaking: {N(state.Orbs)}");
-        return parts.Count == 0 ? null : string.Join("     ", parts);
+        // A visible separator: the wrapping text joins words with single spaces, so extra spaces would collapse.
+        return parts.Count == 0 ? null : string.Join(" | ", parts);
     }
 
     static string ShortName(string name) =>
