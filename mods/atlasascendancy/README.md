@@ -74,9 +74,15 @@ come back from Atlas progress, the choice and allocations do not.
   data without the wheel, fall back to the panel, which then lists the passives itself. The mod talks to the server on
   its own channel (`AtlasAscendancyContract.cs`, PLAN.md 6.5); the server leaves LECE's own handshake to LocalExile and
   sends nothing to a client that has not spoken on that channel.
-- TODO: the client data is not shipped yet. The wheel needs `Ascendancy` and `PassiveSkills` rows whose ids are the
-  passive ids in `definitions.json`, and the passive tree graph with them; delivering them needs LECE L6 (PLAN.md 6.2,
-  8.1), and a server that installs them will admit only clients with the same LECE content.
+- Client data (`client-assets/`, 3.29.3d only): `patches/atlasascendancy.datpatch.json` appends one `Ascendancy` row
+  per ascendancy and one `PassiveSkills` row per passive (row Id = passive id in `definitions.json`, graph ids
+  45960–45966 and 45970–45976). `Metadata/AtlasSkillGraphs/AtlasSkillGraph.psg` is the stock 3.29.3d Atlas graph with
+  one group per ascendancy appended, linked as in `definitions.json` and not connected to the Atlas tree. Both come
+  from `definitions.json`: change a passive's name, text or links there and in both files together. The graph is a
+  whole-file replacement, so another mod replacing the Atlas graph conflicts with this one.
+- Installing the client data needs a LECE build that appends class-less `Ascendancy` rows and Atlas ascendancy
+  `PassiveSkills` rows (LECE `DAT037`/`DAT038`). It changes the client's game data, so a server with it admits only
+  clients with the same content, and its Gateway must skip class-less `Ascendancy` rows (LocalExile change pending).
 - The mod does not use Atlas Tree Expansion.
 
 Requires LocalExile 0.9.1-beta or later.

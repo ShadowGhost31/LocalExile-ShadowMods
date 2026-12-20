@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "modId": "atlasascendancy",
+  "tables": {
+    "Ascendancy": {
+      "append": [
+        {
+          "key": "AtlasAsc_Cartographer",
+          "cloneFromId": "Pathfinder",
+          "fields": {
+            "Name": "The Cartographer",
+            "FlavourText": "",
+            "BackgroundImage": "Art/2DArt/UIImages/InGame/Classes/Dex/Pathfinder/PassiveSkillScreenBackground"
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound",
+          "cloneFromId": "Occultist",
+          "fields": {
+            "Name": "The Voidbound",
+            "FlavourText": "",
+            "BackgroundImage": "Art/2DArt/UIImages/InGame/Classes/Int/Occultist/PassiveSkillScreenBackground"
+          }
+        }
+      ]
+    },
+    "PassiveSkills": {
+      "append": [
+        {
+          "key": "AtlasAsc_Cartographer_Start",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "The Cartographer",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/damage.dds",
+            "FlavourText": "2% increased Maps found in your Maps",
+            "PassiveSkillGraphId": 45960,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": true,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_A1",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Precise Coordinates",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ModifierTier.dds",
+            "FlavourText": "Maps you open have no Thorns or \"no regeneration\" modifiers",
+            "PassiveSkillGraphId": 45961,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_A2",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Unchanging Borders",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/Mapnotable2.dds",
+            "FlavourText": "12% chance for the Map Device not to consume a non-unique Map",
+            "PassiveSkillGraphId": 45962,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": true,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_B1",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Charted Route",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/BossMapDrops.dds",
+            "FlavourText": "Map Bosses have 25% chance to drop an additional Map",
+            "PassiveSkillGraphId": 45963,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_B2",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Surveyed Ground",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/Mapnotable3.dds",
+            "FlavourText": "25% increased Maps found in your Maps",
+            "PassiveSkillGraphId": 45964,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": true,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_C1",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Clean Canvas",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ScarabNode1.dds",
+            "FlavourText": "15% increased quantity of Scarabs found in your Maps",
+            "PassiveSkillGraphId": 45965,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_C2",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Creator's Design",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ScarabNotable1.dds",
+            "FlavourText": "Map Bosses drop an additional Scarab",
+            "PassiveSkillGraphId": 45966,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": true,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_Start",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "The Voidbound",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/damage.dds",
+            "FlavourText": "1% increased quantity of Items found in your Maps",
+            "PassiveSkillGraphId": 45970,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": true,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_A1",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Ravenous Deep",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ItemQuantity.dds",
+            "FlavourText": "Maps you open have 1 additional random modifier\r\n4% increased quantity of Items found in your Maps",
+            "PassiveSkillGraphId": 45971,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_A2",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Price of Knowledge",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/MapBossnotable1.dds",
+            "FlavourText": "Map Bosses have 60% more Life\r\nMap Bosses drop 3 additional Currency Items\r\nMap Bosses drop 30% more Items",
+            "PassiveSkillGraphId": 45972,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": true,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_B1",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Hairline Faults",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ItemQuantityandRarity.dds",
+            "FlavourText": "Corrupted Maps you open have 8% increased Item Rarity per implicit modifier",
+            "PassiveSkillGraphId": 45973,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_B2",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Eyes Beyond the Veil",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ElderShaperNotable2.dds",
+            "FlavourText": "25% increased effect of Eldritch Altar upsides in your Maps",
+            "PassiveSkillGraphId": 45974,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": true,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_C1",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Hollow Champions",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/RareMonstersnode.dds",
+            "FlavourText": "Rare Monsters in your Maps have 1 additional modifier\r\n20% more Rare Monster packs in your Maps",
+            "PassiveSkillGraphId": 45975,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_C2",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Glutted Abyss",
+            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/AbyssNotable5.dds",
+            "FlavourText": "Map Bosses of Maps with 6 or more explicit modifiers drop 2 additional Currency Items and an additional Scarab",
+            "PassiveSkillGraphId": 45976,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": true,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        }
+      ]
+    }
+  }
+}
