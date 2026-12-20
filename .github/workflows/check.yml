@@ -1,0 +1,85 @@
+# Checks every mod listed in mods.json on each push and pull request. It publishes nothing: no release, no draft, no
+# artifact upload. Releases are made by hand (README.md, "Release").
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    name: mod.json and mods.json (Archives checker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+      # The checker LocalExile Archives discovery runs; pinned, raise the ref deliberately.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LocalExile/Archives
+          ref: 2cb219fd2fd165ead5074123785c47a1dd3493b0
+          path: Archives
+          sparse-checkout: catalogue
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the checker's requirements (hash-pinned)
+        run: |
+          python -m pip install --ignore-installed --only-binary=:all: --require-hashes -r Archives/catalogue/requirements-ci.txt
+      - name: Check each mod folder
+        run: |
+          set -euo pipefail
+          python3 -I -c 'import json; [print(m["path"]) for m in json.load(open("repo/mods.json", encoding="utf-8"))["mods"]]' |
+          while read -r path; do
+            echo "== $path"
+            python -E -s Archives/catalogue/discover.py check --local "repo/$path"
+          done
+
+  server:
+    name: Server halves build against LocalExile v0.9.1-beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          persist-credentials: false
+      # The oldest LocalExile in the mods' compatibleClientVersions (tag v0.9.1-beta). Only the projects a server half
+      # compiles against are checked out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LocalExile/LocalExile
+          ref: 4069a1d2c9633117458759676ef5ed8f7b8a3d65 # v0.9.1-beta
+          path: LocalExile
+          sparse-checkout: |
+            src/GameServer.Core
+            src/GameServer.Data
+            src/GameServer.Gateway
+            src/GameServer.Modding
+            src/GameServer.Storage
+            Modules/Core/Game
+            Modules/Core/World/Atlas
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Build each server half
+        run: |
+          set -euo pipefail
+          python3 -I -c 'import json; [print(m["path"]) for m in json.load(open("repo/mods.json", encoding="utf-8"))["mods"]]' |
+          while read -r path; do
+            for project in "repo/$path"/Server/*.csproj; do
+              [ -e "$project" ] || continue
+              dotnet build "$project" -c Release -nologo -p:LocalExileRoot="$GITHUB_WORKSPACE/LocalExile/" \
+                -p:ModReleaseOutput="$RUNNER_TEMP/build/${path##*/}/" -p:Precompile=false
+            done
+          done

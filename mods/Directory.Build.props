@@ -1,0 +1,62 @@
+<Project InitialTargets="CheckLocalExileRoot">
+  <!-- Server half of every mod in this repository: mods/<id>/Server/<id>.csproj builds <id>.dll against a LocalExile
+       checkout, beside the mod's mod.json, settings.json and icon.png.
+
+       LocalExileRoot is that checkout: by default LocalExile/ beside this repository; pass -p:LocalExileRoot=<path> for
+       another. The build goes into that checkout's Mods/Binaries/<id>/, where a running Gateway reloads the mod; pass
+       -p:ModReleaseOutput=<folder> to build somewhere else (tools/package.py does).
+
+       Note: the LocalExile projects referenced below (and module references in a mod's .csproj, such as Atlas) are built
+       in the checkout itself, into their own bin/ and obj/ folders, and a running Gateway reloads changed modules. Build
+       against a checkout that is not running, or against an exported copy (README.md, "Build").
+
+       Adapted from mods/Directory.Build.props in LocalExile-Mods (https://github.com/LocalExile/LocalExile-Mods,
+       commit a5748c5), licensed under the Apache License, Version 2.0. Changed: only the mods/<id>/Server/ layout, and a
+       clear error when the LocalExile checkout is missing. -->
+  <PropertyGroup>
+    <LocalExileRoot Condition="'$(LocalExileRoot)' == ''">$(MSBuildThisFileDirectory)..\..\LocalExile\</LocalExileRoot>
+    <!-- A property given on the command line cannot be changed here, so the slash goes on a property of its own. -->
+    <LocalExileDir>$([MSBuild]::EnsureTrailingSlash('$(LocalExileRoot)'))</LocalExileDir>
+    <!-- The project sits in mods/<id>/Server/; the mod's files are one folder up. -->
+    <ModRootDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)\..'))</ModRootDir>
+    <ModId>$(MSBuildProjectName.ToLowerInvariant())</ModId>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>$(ModId)</AssemblyName>
+    <OutputPath>$(LocalExileDir)Mods\Binaries\$(ModId)\</OutputPath>
+    <!-- Not OutputPath on the command line: that is global, so LocalExile's projects would build into the same folder
+         and the package would carry their assemblies. -->
+    <OutputPath Condition="'$(ModReleaseOutput)' != ''">$([MSBuild]::EnsureTrailingSlash('$(ModReleaseOutput)'))</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- Never pull Client/, Leagues/ or sql/ into the server compilation. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Client\**;Leagues\**;sql\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compiled against, not copied: the Gateway loads its own GameServer.Modding, Gateway, Core and Game module. -->
+    <ProjectReference Include="$(LocalExileDir)src\GameServer.Modding\GameServer.Modding.csproj" Private="false" />
+    <ProjectReference Include="$(LocalExileDir)src\GameServer.Gateway\GameServer.Gateway.csproj" Private="false" />
+    <ProjectReference Include="$(LocalExileDir)src\GameServer.Core\GameServer.Core.csproj" Private="false" />
+    <ProjectReference Include="$(LocalExileDir)Modules\Core\Game\Game.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Shared *.cs in the mod folder (also compiled into the client half), and the files the mod loads at run time. -->
+    <Compile Include="$(ModRootDir)*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <None Include="$(ModRootDir)mod.json" Link="mod.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(ModRootDir)settings.json" Link="settings.json" Condition="Exists('$(ModRootDir)settings.json')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(ModRootDir)icon.png" Link="icon.png" Condition="Exists('$(ModRootDir)icon.png')" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(ModRootDir)Leagues\**" Exclude="$(ModRootDir)Leagues\*\Binaries\**" Link="Leagues\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(ModRootDir)sql\**" Link="sql\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Runs before restore and build, so a wrong path fails with one clear message instead of missing-type errors. -->
+  <Target Name="CheckLocalExileRoot">
+    <Error Condition="!Exists('$(LocalExileDir)src\GameServer.Modding\GameServer.Modding.csproj')"
+           Text="No LocalExile checkout at $(LocalExileDir). Pass -p:LocalExileRoot=&lt;path to a LocalExile checkout&gt; (README.md, &quot;Build&quot;)." />
+  </Target>
+</Project>

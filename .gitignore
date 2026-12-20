@@ -1,0 +1,15 @@
+# Build output. Do not add a "/Mods/" style pattern: on Windows Git matches it against mods/ as well.
+bin/
+obj/
+/out/
+/artifacts/
+__pycache__/
+
+# Editors and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
