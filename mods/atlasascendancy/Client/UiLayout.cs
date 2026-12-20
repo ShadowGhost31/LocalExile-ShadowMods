@@ -39,11 +39,11 @@ internal sealed class UiLayout(float width)
 
     // Rough widths of one character in 1600-high UI units, used to wrap and shorten text so that no label wraps by
     // itself (a wrapped label overlaps the next row). Measured on screen: about 14.3 for the normal font and 9.9 for the
-    // small one, so these leave a margin. Button captions use their own measure (they did not overflow).
+    // small one, so these leave a margin. Button captions are drawn in capitals, about 15.5–16 per character.
     const float SmallCharWidth = 10.5f;
     const float NormalCharWidth = 15f;
     const float CapsCharWidth = 16f;
-    const float ButtonCharWidth = 11.5f;
+    const float ButtonCharWidth = 16.5f;
 
     readonly StringBuilder _body = new();
     readonly List<(string Id, string Text)> _labels = [];

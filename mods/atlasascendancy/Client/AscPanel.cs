@@ -42,6 +42,8 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     const float NodeHeight = 40f;
     const float NodeRow = 74f;
     const float ColumnGap = 16f;
+    // Room for 23 button capitals ("Change Atlas Ascendancy", "Pay 10 Orbs of Unmaking").
+    const float WideButton = 400f;
     const string EffectColour = "136, 136, 255";
     const string EffectTooltipColour = "rgb(136, 136, 255)";
     const string MutedTooltipColour = "rgb(183, 171, 152)";
@@ -140,11 +142,9 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         return 80f;
     }
 
-    static float Line(UiLayout ui, float y, string text, string colour = Colour.Text, string font = UiLayout.NormalFont)
-    {
-        ui.Label(Pad, y, Inner, 28f, text, font, colour);
-        return y + 28f;
-    }
+    /// <summary>A line of text across the panel; wraps when it is too long, never shortened.</summary>
+    static float Line(UiLayout ui, float y, string text, string colour = Colour.Text, string font = UiLayout.NormalFont) =>
+        ui.Text(Pad, y, Inner, text, font, colour, 28f);
 
     static float Progress(UiLayout ui, float y, AtlasAscState state, AtlasAscDefinitions defs)
     {
@@ -255,9 +255,9 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
 
         int orbs = defs.Costs.SwitchOrbs;
         long gold = defs.Costs.SwitchGold;
-        ui.Button(Pad, y, 340f, 40f, $"Pay {N(orbs)} Orbs of Unmaking",
+        ui.Button(Pad, y, WideButton, 40f, $"Pay {N(orbs)} Orbs of Unmaking",
             () => commands.Switch(id, AtlasAscProtocol.PayOrbs), canAct && (state.Orbs < 0 || state.Orbs >= orbs));
-        ui.Button(Pad + 356f, y, 240f, 40f, $"Pay {N(gold)} gold",
+        ui.Button(Pad + WideButton + 16f, y, Inner - WideButton - 16f, 40f, $"Pay {N(gold)} gold",
             () => commands.Switch(id, AtlasAscProtocol.PayGold), canAct && (state.Gold < 0 || state.Gold >= gold));
         y += 50f;
         ui.Button(Pad, y, 170f, 40f, "Cancel", back);
@@ -294,13 +294,12 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         ui.Divider(Pad, y + 4f, Inner);
         y += 16f;
         bool canSwitch = canAct && (defs.Ascendancies?.Count ?? 0) > 1;
-        ui.Button(Pad, y, 300f, 40f, "Change Atlas Ascendancy", () =>
+        ui.Button(Pad, y, WideButton, 40f, "Change Atlas Ascendancy", () =>
         {
             _view = View.Pick;
             commands.Redraw();
         }, canSwitch);
-        ui.Label(Pad + 316f, y, Inner - 316f, 40f, SwitchPrice(state, defs), UiLayout.SmallFont, Colour.Muted);
-        return y + 48f;
+        return ui.Text(Pad, y + 46f, Inner, SwitchPrice(state, defs), UiLayout.SmallFont, Colour.Muted, 22f) + 4f;
     }
 
     /// <summary>With the native wheel: how to allocate and refund there, and what a refund costs.</summary>
@@ -324,25 +323,25 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
             UiLayout.SmallFont, Colour.Muted, 22f) + 6f;
     }
 
+    /// <summary>The start on top, then one row per branch from the start outwards (a row has room for a whole passive
+    /// name in the button's capitals; three branches side by side would not).</summary>
     float Tree(UiLayout ui, float y, AtlasAscState state, AscTree tree, bool canAct)
     {
-        int columns = Math.Max(1, tree.Columns.Count);
-        float width = Math.Min(240f, (Inner - (columns - 1) * ColumnGap) / columns);
+        int depth = Math.Max(1, tree.Rows);
+        float width = (Inner - (depth - 1) * ColumnGap) / depth;
         if (tree.Start is { } start)
         {
-            Node(ui, Pad + (Inner - width) / 2f, y, width, start, NodeState.Start, canAct);
+            float startWidth = Math.Min(width, WideButton);
+            Node(ui, Pad + (Inner - startWidth) / 2f, y, startWidth, start, NodeState.Start, canAct);
             y += NodeRow;
         }
 
-        float total = columns * width + (columns - 1) * ColumnGap;
-        float x0 = Pad + (Inner - total) / 2f;
-        for (int row = 0; row < tree.Rows; row++)
+        foreach (var branch in tree.Columns)
         {
-            for (int c = 0; c < tree.Columns.Count; c++)
+            for (int step = 0; step < branch.Count; step++)
             {
-                if (row >= tree.Columns[c].Count) continue;
-                var node = tree.Columns[c][row];
-                Node(ui, x0 + c * (width + ColumnGap), y, width, node, AscTree.StateOf(node, state, tree), canAct);
+                var node = branch[step];
+                Node(ui, Pad + step * (width + ColumnGap), y, width, node, AscTree.StateOf(node, state, tree), canAct);
             }
             y += NodeRow;
         }
@@ -352,8 +351,8 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     void Node(UiLayout ui, float x, float y, float width, AtlasAscNodeInfo node, NodeState nodeState, bool canAct)
     {
         string id = node.Id;
-        bool selected = _selected == id;
-        ui.Button(x, y, width, NodeHeight, selected ? $"[ {node.Name} ]" : node.Name, () =>
+        // The selected passive is the one described below the tree (its name heads the details).
+        ui.Button(x, y, width, NodeHeight, node.Name, () =>
         {
             _selected = id;
             if (nodeState == NodeState.Available && canAct) commands.Allocate(id);
@@ -405,16 +404,17 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         var costs = defs.Costs;
         if (state.FreeRespec || nodeState == NodeState.Dormant || costs.RefundRespecPoints <= 0)
         {
-            ui.Button(Pad, y, 220f, 40f, "Refund (free)", () => commands.Refund(id, AtlasAscProtocol.PayRespec), canAct);
+            ui.Button(Pad, y, 240f, 40f, "Refund (free)", () => commands.Refund(id, AtlasAscProtocol.PayRespec), canAct);
             return y + 48f;
         }
 
         bool enoughPoints = state.RespecPoints < 0 || state.RespecPoints >= costs.RefundRespecPoints;
         bool enoughGold = state.Gold < 0 || state.Gold >= costs.RefundGold;
-        ui.Button(Pad, y, 380f, 40f, $"Refund: {N(costs.RefundRespecPoints)} Atlas Refund Points",
+        // "Refund Points" as the stock Atlas header names them ("5 Refund Points Left").
+        ui.Button(Pad, y, WideButton, 40f, $"Refund: {N(costs.RefundRespecPoints)} Refund Points",
             () => commands.Refund(id, AtlasAscProtocol.PayRespec), canAct && enoughPoints);
-        ui.Button(Pad + 396f, y, Inner - 396f, 40f,
-            costs.RefundGold <= 0 ? "Refund: free with gold" : $"Refund: {N(costs.RefundGold)} gold",
+        ui.Button(Pad + WideButton + 16f, y, Inner - WideButton - 16f, 40f,
+            costs.RefundGold <= 0 ? "Refund: free" : $"Refund: {N(costs.RefundGold)} gold",
             () => commands.Refund(id, AtlasAscProtocol.PayGold), canAct && enoughGold);
         y += 48f;
         if (!enoughPoints)

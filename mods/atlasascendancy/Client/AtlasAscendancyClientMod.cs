@@ -151,6 +151,9 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             && WheelModel.AcceptsState(_revFloor, state);
         if (carriesState)
         {
+            // A newer state that answers nothing came from a change made elsewhere (a chat command, points earned): the
+            // last answer shown no longer describes what is drawn.
+            if (state.Code is null && !_busy && _state is { } held && held.Rev != state.Rev) _status = null;
             _state = state;
             _revFloor = WheelModel.FloorAfter(_revFloor, state);
             _stale = false;
