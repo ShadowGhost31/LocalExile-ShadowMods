@@ -18,7 +18,7 @@ character's ascendancy is shown in the character tree.
 - **Separate from the character:** the character's ascendancy and Bloodline never change. The choice is per account and
   league; allocations are per Atlas tree (I/II/III), like Atlas passives.
 - **Respec like a character ascendancy:** refunding a passive costs 5 Atlas Refund Points or 10,000 gold. Changing the
-  ascendancy refunds all three Atlas trees; the first change is free, later ones cost 10 Orbs of Unmaking or 50,000
+  ascendancy refunds all three Atlas trees; the first change is free, later ones cost 40 Orbs of Unmaking or 200,000
   gold. Passives that your points no longer cover are inactive and refund for free.
 - **Effects** apply to maps you open, like the Atlas tree, and are fixed when the map opens. In a party, only the Atlas
   ascendancy of the player who opened the map applies.
@@ -71,7 +71,8 @@ come back from Atlas progress, the choice and allocations do not.
 - The client half (`Client/`, a LECE native client mod, optional) adds a button with the points spent and earned to the
   Atlas passive tree header; it opens a panel to choose or change the ascendancy. With the experimental LECE native
   chooser, the first choice is offered when an eligible player opens the Atlas tree. The header button reopens a
-  dismissed chooser; switching and hosts without the chooser still use the panel. A LECE build with the Atlas ascendancy
+  dismissed chooser. A change is picked in the same window and then confirmed, with its price, in the panel. Hosts
+  without the chooser use the panel for both. A LECE build with the Atlas ascendancy
   service also shows the chosen ascendancy as a wheel in the Atlas tree: click a highlighted passive to allocate it, or
   use the Atlas tree's refund mode (Atlas Refund Points) or gold respec mode to refund one. Where that service also draws
   the game's own ascendancy button and points box, the button on the wheel's edge opens and closes the wheel (it starts

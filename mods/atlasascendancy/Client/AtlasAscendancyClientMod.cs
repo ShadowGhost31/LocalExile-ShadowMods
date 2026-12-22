@@ -40,7 +40,9 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     // A timeout lets the old panel draw again, but must not make an old state eligible for an automatic prompt.
     bool _choiceFresh;
     bool _choicePrompted;
+    // The game's choice window is open for these definitions; and, when it is for a change, from this ascendancy.
     string? _offeredHash;
+    string? _offeredFrom;
     // The highest Rev applied since the connection (or character) changed: an older state is dropped.
     long? _revFloor;
     ISlotAttachment? _button;
@@ -99,7 +101,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _wheels = null;
         _chooser?.Dispose();
         _chooser = null;
-        _offeredHash = null;
+        _offeredHash = _offeredFrom = null;
         _choiceFresh = _choicePrompted = false;
         _timeout?.Dispose();
         _timeout = null;
@@ -144,7 +146,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         }
     }
 
-    // ---- initial choice ----
+    // ---- the game's choice window (the first choice, and picking the ascendancy to change to) ----
 
     static IAscChooser? CreateChooser(IClientContext context)
     {
@@ -163,44 +165,77 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         }
     }
 
-    bool CanOfferChoice(string hash) =>
+    /// <summary><paramref name="from"/>: the ascendancy to change, null for the first choice.</summary>
+    bool CanOfferChoice(string hash, string? from) =>
         !_unloading && _choiceFresh && !_stale
-        && _state is { Status: AtlasAscProtocol.StatusOk, Unlocked: true, Choice: null } state
+        && _state is { Status: AtlasAscProtocol.StatusOk } state && state.Choice == from
+        && (from is not null || state.Unlocked)
         && state.DefinitionsHash == hash && _defs?.Hash == hash
         && _context?.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree) == true;
 
     void UpdateChooser()
     {
-        if (_offeredHash is { } hash && !CanOfferChoice(hash)) CloseChooser();
-        if (!_choicePrompted && _panel is { IsShown: false }) TryOpenChooser();
+        if (_offeredHash is { } hash && !CanOfferChoice(hash, _offeredFrom)) CloseChooser();
+        if (!_choicePrompted && _panel is { IsShown: false }) TryOpenChooser(from: null);
     }
 
-    bool TryOpenChooser()
+    bool TryOpenChooser(string? from)
     {
         if (_busy || _chooser is not { } chooser || _defs is not { Hash: { Length: > 0 } hash,
-                Ascendancies: { Count: >= 1 and <= 3 } choices } || !CanOfferChoice(hash))
+                Ascendancies: { Count: >= 1 and <= 3 } choices } || !CanOfferChoice(hash, from))
             return false;
 
         var ids = choices.Select(choice => choice?.Id ?? "").ToArray();
         if (ids.Any(string.IsNullOrWhiteSpace) || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length) return false;
-        if (!chooser.TryShow(ids, id =>
-            {
-                if (!CanOfferChoice(hash)) return;
-                // The choice request stays separate from paid switching, even if newer state arrives while the
-                // native window is closing. The server alone decides whether the initial choice is still allowed.
-                if (!Act(new AtlasAscChoose(id), fromNative: true))
-                    Notify(AtlasAscProtocol.CodeBusy, "The choice was not sent. Open Atlas Ascendancy to try again.");
-            })) return false;
+        // The window has no room for a price: a change is only picked there and confirmed in the panel.
+        string text = from is null
+            ? "Choose your Atlas Ascendancy. Its passives change the Maps you open."
+            : $"You are {AscendancyName(from)}. Choose a new Atlas Ascendancy. You will confirm the price before it changes.";
+        if (!chooser.TryShow(ids, text, id => OnChosen(hash, from, id), OnChooserClosed)) return false;
 
         _offeredHash = hash;
-        _choicePrompted = true;
-        _wantOpen = false;
+        _offeredFrom = from;
+        if (from is null)
+        {
+            _choicePrompted = true;
+            _wantOpen = false;
+        }
         return true;
     }
 
+    void OnChosen(string hash, string? from, string id)
+    {
+        if (!CanOfferChoice(hash, from)) return;
+        if (from is null)
+        {
+            // The choice request stays separate from paid switching, even if newer state arrives while the
+            // native window is closing. The server alone decides whether the initial choice is still allowed.
+            if (!Act(new AtlasAscChoose(id), fromNative: true))
+                Notify(AtlasAscProtocol.CodeBusy, "The choice was not sent. Open Atlas Ascendancy to try again.");
+            return;
+        }
+
+        // Nothing is sent yet: the panel comes back with the price and asks.
+        _offeredHash = _offeredFrom = null;
+        if (id == from) Notify("noop", $"{AscendancyName(id)} is already your Atlas Ascendancy.");
+        else _panel?.ConfirmSwitch(id);
+        Redraw();
+    }
+
+    void OnChooserClosed(bool failed)
+    {
+        bool switching = _offeredFrom is not null;
+        _offeredHash = _offeredFrom = null;
+        if (!switching) return;
+        if (failed) _panel?.PickSwitch();
+        Redraw();
+    }
+
+    string AscendancyName(string id) => _defs?.Ascendancies?.FirstOrDefault(asc => asc?.Id == id)?.Name ?? id;
+
     void CloseChooser()
     {
-        _offeredHash = null;
+        _offeredHash = _offeredFrom = null;
         _chooser?.Close();
     }
 
@@ -485,12 +520,13 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void Toggle()
     {
         if (_panel is null) return;
-        if (!_panel.IsShown && TryOpenChooser()) return;
+        if (!_panel.IsShown && TryOpenChooser(from: null)) return;
         SetOpen(!_panel.IsShown);
     }
 
     void SetOpen(bool open)
     {
+        if (_offeredFrom is not null) CloseChooser();
         _wantOpen = open;
         _panelFailed = false;
         if (_wheels is not null) _wheels.Visible = open;
@@ -503,7 +539,8 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void Draw()
     {
         if (_unloading || _context is not { } ctx || _panel is null) return;
-        if (!_wantOpen || _panelFailed || !ctx.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree))
+        // While the game's window picks the ascendancy to change to, the panel makes room for it.
+        if (!_wantOpen || _panelFailed || _offeredFrom is not null || !ctx.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree))
         {
             _panel.Hide();
             return;
@@ -531,6 +568,13 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void IAscCommands.Refund(string node, string pay) => Act(new AtlasAscRefund(node, pay));
 
     void IAscCommands.Switch(string ascendancy, string pay) => Act(new AtlasAscSwitch(ascendancy, pay, Confirm: true));
+
+    bool IAscCommands.TryPickSwitchInGame()
+    {
+        if (_state?.Choice is not { } current || !TryOpenChooser(current)) return false;
+        Redraw();
+        return true;
+    }
 
     void IAscCommands.ClosePanel()
     {

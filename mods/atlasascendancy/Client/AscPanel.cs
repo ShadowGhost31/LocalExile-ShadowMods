@@ -19,6 +19,9 @@ internal interface IAscCommands
     void Allocate(string node);
     void Refund(string node, string pay);
     void Switch(string ascendancy, string pay);
+
+    /// <summary>Lets the player pick the ascendancy to change to in the game's own window; false when it cannot open.</summary>
+    bool TryPickSwitchInGame();
     void ClosePanel();
 
     /// <summary>Draws the panel again on the next frame (after a change of view inside the panel).</summary>
@@ -43,7 +46,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     const float NodeHeight = 40f;
     const float NodeRow = 74f;
     const float ColumnGap = 16f;
-    // Room for 23 button capitals ("Change Atlas Ascendancy", "Pay 10 Orbs of Unmaking").
+    // Room for 23 button capitals ("Change Atlas Ascendancy", "Pay 40 Orbs of Unmaking").
     const float WideButton = 400f;
     const string EffectColour = "136, 136, 255";
     const string EffectTooltipColour = "rgb(136, 136, 255)";
@@ -57,6 +60,8 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
 
     View _view;
     bool _switching;
+    // The confirmation follows a pick in the game's own window: it is shown where that window was.
+    bool _pickedInGame;
     string? _target;
     string? _selected;
     string? _shownChoice;
@@ -122,10 +127,22 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         Show(ui, y + Pad, data.Busy || data.Hold);
     }
 
+    /// <summary>The next <see cref="Render"/> asks to confirm (and pay for) the change to <paramref name="ascendancy"/>.</summary>
+    public void ConfirmSwitch(string ascendancy)
+    {
+        _view = View.Confirm;
+        _switching = _pickedInGame = true;
+        _target = ascendancy;
+    }
+
+    /// <summary>The next <see cref="Render"/> lists the ascendancies to change to.</summary>
+    public void PickSwitch() => _view = View.Pick;
+
     /// <summary>Removes the panel; the next <see cref="Render"/> starts at the tree view again.</summary>
     public void Hide()
     {
         _view = View.Main;
+        _pickedInGame = false;
         _target = null;
         _selected = null;
         DisposeWindow();
@@ -189,6 +206,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
             {
                 _target = id;
                 _switching = switching;
+                _pickedInGame = false;
                 _view = View.Confirm;
                 commands.Redraw();
             }, canAct, () => AscendancyTooltip(asc));
@@ -223,7 +241,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         string id = asc.Id;
         Action back = () =>
         {
-            _view = View.Pick;
+            _view = _pickedInGame ? View.Main : View.Pick;
             commands.Redraw();
         };
 
@@ -299,6 +317,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         bool canSwitch = canAct && (defs.Ascendancies?.Count ?? 0) > 1;
         ui.Button(Pad, y, WideButton, 40f, "Change Atlas Ascendancy", () =>
         {
+            if (commands.TryPickSwitchInGame()) return;
             _view = View.Pick;
             commands.Redraw();
         }, canSwitch);
@@ -580,12 +599,24 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         };
     }
 
-    static void Place(IUiWindow window, UiRect panel, float height)
+    void Place(IUiWindow window, UiRect panel, float height)
     {
         float x = panel.Width > 0 ? panel.X + OffsetX : OffsetX;
         float y = panel.Height > 0 ? panel.Y + OffsetY : OffsetY;
+        if (_view == View.Confirm && _pickedInGame && ScreenWidth(panel) is var screen && screen > Width && panel.Height > height)
+        {
+            x = (screen - Width) / 2f;
+            y = panel.Y + (panel.Height - height) / 2f;
+        }
         if (y + height > ScreenBottom) y = Math.Max(8f, ScreenBottom - height);
         window.MoveTo(x, y);
+    }
+
+    /// <summary>The screen's width in UI units. The Atlas panel's rect does not tell it: that one is 2560 wide on every screen.</summary>
+    float ScreenWidth(UiRect panel)
+    {
+        var camera = context.Game.Camera.GetState();
+        return camera.TryScreenToUiPosition(camera.ViewportWidth, 0f, out float width, out _) && width > 0f ? width : panel.Width;
     }
 
     static string Signature(UiLayout ui, float height, bool waiting)

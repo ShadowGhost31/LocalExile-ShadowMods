@@ -35,7 +35,7 @@ path and links it at the pinned commit.
   The next time the Atlas is opened, a selection window offers **The Cartographer** or **The Voidbound**.
 - **Points 3 and 4.** Having all 4 Voidstones socketed at the same time grants 2 more points, once and for good.
 - **Respec like a character ascendancy.** One node costs 5 Atlas refund points or 10,000 gold. Changing the ascendancy
-  refunds all three Atlas trees; the first change is free, later ones cost 10 Orbs of Unmaking or 50,000 gold.
+  refunds all three Atlas trees; the first change is free, later ones cost 40 Orbs of Unmaking or 200,000 gold.
 - **Scope.** The choice is per account and league, allocations are per Atlas tree (I/II/III), and effects apply to maps
   the player opens.
 - **The server half needs no LocalExile change.** State, points, payments and requests live in the mod and travel over
@@ -373,7 +373,7 @@ Circles and straight lines against cracks and curves: the two stay distinguishab
     as in MODS `EndlessStrand.Forge.cs:484-497`.
   - Verify the Orb's `TypeHash` once on load.
 - **Prices** (decided): one node refund = 5 Atlas refund points or 10,000 gold; changing the ascendancy = free refund of
-  all three trees, the first change free, then 10 Orbs of Unmaking or 50,000 gold; `switches` counts changes. No
+  all three trees, the first change free, then 40 Orbs of Unmaking or 200,000 gold; `switches` counts changes. No
   cooldown and no portal lock, only a warning. A `freeRespec` setting turns all prices off for test servers.
 - **Effects** through MO and MA (section 4.2).
 - **Chat fallback** through `GameEvents.Command(id, "atlasasc", …)` (pattern MODS `LootToolsMod.cs:26-47`):
@@ -579,7 +579,7 @@ client folder was never changed.
 | 2 | What unlocks it? | Every regular map bonus objective (100 today), counted by kind: 2 points |
 | 3 | Points 3 and 4? | All 4 Voidstones socketed at the same time: 2 points, latched |
 | 4 | Names? | The Cartographer and The Voidbound |
-| 5 | Respec prices? | Like a character ascendancy: one node 5 Atlas refund points or 10,000 gold; change = full refund, first free, then 10 Orbs of Unmaking or 50,000 gold |
+| 5 | Respec prices? | Like a character ascendancy: one node 5 Atlas refund points or 10,000 gold; change = full refund, first free, then 40 Orbs of Unmaking or 200,000 gold |
 
 ### 9.2 Open (recommended default in brackets)
 

@@ -6,7 +6,9 @@ namespace LocalExile.Mods.AtlasAscendancy.Client;
 // Keep the new SDK types out of the mod entry point so an older host can still load the panel.
 internal interface IAscChooser : IDisposable
 {
-    bool TryShow(IReadOnlyList<string> ids, Action<string> confirm);
+    /// <summary>Opens the game's choice window. <paramref name="closed"/> runs when it closed by itself, after a
+    /// confirm too, with true when the host could not show it; never after <see cref="Close"/>.</summary>
+    bool TryShow(IReadOnlyList<string> ids, string description, Action<string> confirm, Action<bool> closed);
     void Close();
 }
 
@@ -28,15 +30,13 @@ internal static class ChooserProbe
 
 internal sealed class AscChooser(IClientContext context, IAtlasAscendancyService service) : IAscChooser
 {
-    const string Description = "Choose your Atlas Ascendancy. Its passives change the Maps you open.";
-
     IAtlasAscendancyChooser? _handle;
     Action<AtlasAscendancyChoice>? _confirmed;
     Action<AtlasAscendancyChooserCloseReason>? _closed;
     IReadOnlyList<string>? _invalidIds;
     bool _failed;
 
-    public bool TryShow(IReadOnlyList<string> ids, Action<string> confirm)
+    public bool TryShow(IReadOnlyList<string> ids, string description, Action<string> confirm, Action<bool> closed)
     {
         if (_failed || (_invalidIds is { } invalid && ids.SequenceEqual(invalid, StringComparer.Ordinal))) return false;
         try
@@ -48,7 +48,7 @@ internal sealed class AscChooser(IClientContext context, IAtlasAscendancyService
             }
             if (_handle is { IsActive: true }) return true;
             Close();
-            var handle = service.ShowChooser(new AtlasAscendancyChooserRequest(ids) { Description = Description });
+            var handle = service.ShowChooser(new AtlasAscendancyChooserRequest(ids) { Description = description });
             _handle = handle;
             if (!handle.IsActive)
             {
@@ -70,9 +70,10 @@ internal sealed class AscChooser(IClientContext context, IAtlasAscendancyService
             {
                 if (!ReferenceEquals(_handle, handle)) return;
                 if (reason == AtlasAscendancyChooserCloseReason.InvalidRequest) _invalidIds = ids;
-                if (reason is AtlasAscendancyChooserCloseReason.Unavailable or AtlasAscendancyChooserCloseReason.InvalidRequest)
-                    context.Logger.Debug($"Atlas Ascendancy: the native chooser closed ({reason}: {handle.LastError}).");
+                bool failed = reason is AtlasAscendancyChooserCloseReason.Unavailable or AtlasAscendancyChooserCloseReason.InvalidRequest;
+                if (failed) context.Logger.Debug($"Atlas Ascendancy: the native chooser closed ({reason}: {handle.LastError}).");
                 Close();
+                closed(failed);
             };
             handle.Confirmed += _confirmed;
             handle.Closed += _closed;

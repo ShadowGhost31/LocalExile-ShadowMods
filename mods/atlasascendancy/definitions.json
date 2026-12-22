@@ -8,8 +8,8 @@
   "costs": {
     "refundRespecPoints": 5,
     "refundGold": 10000,
-    "switchOrbs": 10,
-    "switchGold": 50000
+    "switchOrbs": 40,
+    "switchGold": 200000
   },
   "ascendancies": [
     {
