@@ -60,8 +60,6 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
 
     View _view;
     bool _switching;
-    // The confirmation follows a pick in the game's own window: it is shown where that window was.
-    bool _pickedInGame;
     string? _target;
     string? _selected;
     string? _shownChoice;
@@ -131,7 +129,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     public void ConfirmSwitch(string ascendancy)
     {
         _view = View.Confirm;
-        _switching = _pickedInGame = true;
+        _switching = true;
         _target = ascendancy;
     }
 
@@ -142,7 +140,6 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     public void Hide()
     {
         _view = View.Main;
-        _pickedInGame = false;
         _target = null;
         _selected = null;
         DisposeWindow();
@@ -206,7 +203,6 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
             {
                 _target = id;
                 _switching = switching;
-                _pickedInGame = false;
                 _view = View.Confirm;
                 commands.Redraw();
             }, canAct, () => AscendancyTooltip(asc));
@@ -241,7 +237,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         string id = asc.Id;
         Action back = () =>
         {
-            _view = _pickedInGame ? View.Main : View.Pick;
+            _view = View.Pick;
             commands.Redraw();
         };
 
@@ -479,7 +475,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
         _ => Colour.Dim,
     };
 
-    static string SwitchCost(AtlasAscDefinitions defs) =>
+    internal static string SwitchCost(AtlasAscDefinitions defs) =>
         $"{N(defs.Costs.SwitchOrbs)} Orbs of Unmaking or {N(defs.Costs.SwitchGold)} gold";
 
     static string SwitchPrice(AtlasAscState state, AtlasAscDefinitions defs) =>
@@ -503,7 +499,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
 
     static string Roman(int n) => n switch { 1 => "I", 2 => "II", 3 => "III", _ => N(n) };
 
-    static string N(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+    internal static string N(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
     static TooltipContent NodeTooltip(AtlasAscNodeInfo node, NodeState state)
     {
@@ -603,20 +599,8 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     {
         float x = panel.Width > 0 ? panel.X + OffsetX : OffsetX;
         float y = panel.Height > 0 ? panel.Y + OffsetY : OffsetY;
-        if (_view == View.Confirm && _pickedInGame && ScreenWidth(panel) is var screen && screen > Width && panel.Height > height)
-        {
-            x = (screen - Width) / 2f;
-            y = panel.Y + (panel.Height - height) / 2f;
-        }
         if (y + height > ScreenBottom) y = Math.Max(8f, ScreenBottom - height);
         window.MoveTo(x, y);
-    }
-
-    /// <summary>The screen's width in UI units. The Atlas panel's rect does not tell it: that one is 2560 wide on every screen.</summary>
-    float ScreenWidth(UiRect panel)
-    {
-        var camera = context.Game.Camera.GetState();
-        return camera.TryScreenToUiPosition(camera.ViewportWidth, 0f, out float width, out _) && width > 0f ? width : panel.Width;
     }
 
     static string Signature(UiLayout ui, float height, bool waiting)

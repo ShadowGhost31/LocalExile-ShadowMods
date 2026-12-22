@@ -6,6 +6,9 @@ namespace LocalExile.Mods.AtlasAscendancy.Client;
 // Keep the new SDK types out of the mod entry point so an older host can still load the panel.
 internal interface IAscChooser : IDisposable
 {
+    /// <summary>Whether the host can show the window now (and has not failed at it).</summary>
+    bool IsAvailable { get; }
+
     /// <summary>Opens the game's choice window. <paramref name="closed"/> runs when it closed by itself, after a
     /// confirm too, with true when the host could not show it; never after <see cref="Close"/>.</summary>
     bool TryShow(IReadOnlyList<string> ids, string description, Action<string> confirm, Action<bool> closed);
@@ -35,6 +38,23 @@ internal sealed class AscChooser(IClientContext context, IAtlasAscendancyService
     Action<AtlasAscendancyChooserCloseReason>? _closed;
     IReadOnlyList<string>? _invalidIds;
     bool _failed;
+
+    public bool IsAvailable
+    {
+        get
+        {
+            if (_failed) return false;
+            try
+            {
+                return service.SupportsNativeChooser;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _failed = true;
+                return false;
+            }
+        }
+    }
 
     public bool TryShow(IReadOnlyList<string> ids, string description, Action<string> confirm, Action<bool> closed)
     {

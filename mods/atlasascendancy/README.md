@@ -69,10 +69,11 @@ come back from Atlas progress, the choice and allocations do not.
 - Map effects add to a map's Atlas stats when it opens, so they stack with Atlas passives and other mods that add map
   modifiers.
 - The client half (`Client/`, a LECE native client mod, optional) adds a button with the points spent and earned to the
-  Atlas passive tree header; it opens a panel to choose or change the ascendancy. With the experimental LECE native
-  chooser, the first choice is offered when an eligible player opens the Atlas tree. The header button reopens a
-  dismissed chooser. A change is picked in the same window and then confirmed, with its price, in the panel. Hosts
-  without the chooser use the panel for both. A LECE build with the Atlas ascendancy
+  Atlas passive tree header. With the experimental LECE native chooser, the first choice is offered when an eligible
+  player opens the Atlas tree, and the header button opens the same window again, to choose or to change. A change is
+  then confirmed in the game's own confirmation window, which shows both prices and what you have. The mod's own panel
+  is only the fallback, for hosts without the chooser or when one of those windows cannot open. A LECE build with the
+  Atlas ascendancy
   service also shows the chosen ascendancy as a wheel in the Atlas tree: click a highlighted passive to allocate it, or
   use the Atlas tree's refund mode (Atlas Refund Points) or gold respec mode to refund one. Where that service also draws
   the game's own ascendancy button and points box, the button on the wheel's edge opens and closes the wheel (it starts

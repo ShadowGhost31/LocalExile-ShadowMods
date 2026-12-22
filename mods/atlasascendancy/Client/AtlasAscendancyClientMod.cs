@@ -9,8 +9,9 @@ namespace LocalExile.Mods.AtlasAscendancy.Client;
 /// passives and change it. On a LECE host with native Atlas ascendancy wheels (and the client data that adds the
 /// ascendancies), the chosen ascendancy's passives are on a stock-style wheel below the Atlas tree instead (allocate by
 /// clicking, refund in the Atlas tree's refund modes) and the panel keeps the points and the change of ascendancy.
-/// Where the host also draws the game's ascendancy button and points box, that button opens the wheel and the box shows
-/// the points left.
+/// Where the host also draws the game's ascendancy button, points box and choice window, nothing of the panel is left:
+/// the game's button opens the wheel, the box shows the points left, and the header button opens the game's choice
+/// window; a change is then confirmed, with its price, in the game's confirmation window.
 /// Every click is a request to the server half (the mod's channel), which checks it, saves and answers with the new
 /// state; the client only mirrors the server's rules to draw what can be clicked. The button appears only once the
 /// server has answered, so a server without the server half shows nothing. Without this half the server's /atlasasc
@@ -19,7 +20,7 @@ namespace LocalExile.Mods.AtlasAscendancy.Client;
 public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelOwner
 {
     const string ButtonId = "atlasascendancy.open";
-    const string ButtonTooltip = "Open or close Atlas Ascendancy.";
+    const string ButtonTooltip = "Choose or change your Atlas Ascendancy.";
     const string ToastTitle = "Atlas Ascendancy";
     const string NoAnswer = "The server did not answer. Try again.";
     const string Refused = "The server refused the change.";
@@ -35,6 +36,11 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     AscPanel? _panel;
     IAscWheels? _wheels;
     IAscChooser? _chooser;
+    AscConfirm? _confirm;
+    // The change the game's confirmation window asks about.
+    (string From, string To)? _asked;
+    // The header button was pressed while the state was old: open the choice window once the server has answered.
+    bool _pickWhenFresh;
     AtlasAscDefinitions? _defs;
     AtlasAscState? _state;
     // A timeout lets the old panel draw again, but must not make an old state eligible for an automatic prompt.
@@ -76,6 +82,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _panel = new AscPanel(context, this);
         _wheels = CreateWheels(context);
         _chooser = CreateChooser(context);
+        _confirm = new AscConfirm(context);
         if (_wheels is not null) _wheels.Visible = _wantOpen;
         context.TrackDisposable(context.Net.On<AtlasAscDefinitions>(defs => OnGameThread(() => OnDefinitions(defs))));
         context.TrackDisposable(context.Net.On<AtlasAscState>(state => OnGameThread(() => OnState(state))));
@@ -101,6 +108,10 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _wheels = null;
         _chooser?.Dispose();
         _chooser = null;
+        _confirm?.Dispose();
+        _confirm = null;
+        _asked = null;
+        _pickWhenFresh = false;
         _offeredHash = _offeredFrom = null;
         _choiceFresh = _choicePrompted = false;
         _timeout?.Dispose();
@@ -176,7 +187,34 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void UpdateChooser()
     {
         if (_offeredHash is { } hash && !CanOfferChoice(hash, _offeredFrom)) CloseChooser();
+        UpdateQuestion();
+        if (_pickWhenFresh && _choiceFresh)
+        {
+            _pickWhenFresh = false;
+            if (NativeOnly) PickInGame();
+        }
         if (!_choicePrompted && _panel is { IsShown: false }) TryOpenChooser(from: null);
+    }
+
+    /// <summary>The game's own windows cover everything the panel does, so the panel stays away.</summary>
+    bool NativeOnly =>
+        _chooser is { IsAvailable: true } && _wheels is { NativeUi: true } wheels
+        && _state is { Status: AtlasAscProtocol.StatusOk } state && (state.Choice is null || wheels.IsShowing);
+
+    /// <summary>The header button without the panel: opens the game's choice window, or says why there is none.</summary>
+    void PickInGame()
+    {
+        if (_state is not { } state) return;
+        if (state.Choice is null && !state.Unlocked)
+            Notify("noop", "Complete every regular Atlas bonus objective to unlock " +
+                $"({AscPanel.N(state.MapsDone)}/{AscPanel.N(state.MapsTotal)}).");
+        else if (!_choiceFresh)
+        {
+            _pickWhenFresh = true;
+            Request();
+        }
+        else if (!TryOpenChooser(state.Choice) && !_busy)
+            SetOpen(true);
     }
 
     bool TryOpenChooser(string? from)
@@ -187,7 +225,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
 
         var ids = choices.Select(choice => choice?.Id ?? "").ToArray();
         if (ids.Any(string.IsNullOrWhiteSpace) || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length) return false;
-        // The window has no room for a price: a change is only picked there and confirmed in the panel.
+        // The window has no room for a price: a change is only picked there and confirmed afterwards.
         string text = from is null
             ? "Choose your Atlas Ascendancy. Its passives change the Maps you open."
             : $"You are {AscendancyName(from)}. Choose a new Atlas Ascendancy. You will confirm the price before it changes.";
@@ -215,11 +253,71 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             return;
         }
 
-        // Nothing is sent yet: the panel comes back with the price and asks.
+        // Nothing is sent yet: the price comes first.
         _offeredHash = _offeredFrom = null;
         if (id == from) Notify("noop", $"{AscendancyName(id)} is already your Atlas Ascendancy.");
-        else _panel?.ConfirmSwitch(id);
+        else AskSwitch(from, id);
         Redraw();
+    }
+
+    /// <summary>Asks to confirm (and pay for) the change in the game's confirmation window, else in the panel.</summary>
+    void AskSwitch(string from, string to)
+    {
+        _asked = (from, to);
+        if (Question(to) is { } question && _confirm?.TryShow(question, button => OnSwitchAnswer(to, button)) == true) return;
+        _asked = null;
+        _panel?.ConfirmSwitch(to);
+        _wantOpen = true;
+    }
+
+    ConfirmQuestion? Question(string to)
+    {
+        if (_state is not { } state || _defs is not { } defs) return null;
+        string title = $"Change to {AscendancyName(to)}?";
+        const string refunded = "All Atlas Ascendancy passives on Atlas trees I, II and III will be refunded.";
+        if (state.FreeRespec || state.Switches == 0)
+            return new ConfirmQuestion(title, refunded + " This change is free.", new ConfirmButton("Change"));
+
+        string wallet = state.Gold >= 0 && state.Orbs >= 0
+            ? $" You have {AscPanel.N(state.Gold)} gold and {AscPanel.N(state.Orbs)} Orbs of Unmaking."
+            : "";
+        return new ConfirmQuestion(title, $"{refunded} This costs {AscPanel.SwitchCost(defs)}.{wallet}",
+            new ConfirmButton($"{AscPanel.N(defs.Costs.SwitchGold)} Gold", state.Gold < 0 || state.Gold >= defs.Costs.SwitchGold),
+            new ConfirmButton($"{AscPanel.N(defs.Costs.SwitchOrbs)} Orbs", state.Orbs < 0 || state.Orbs >= defs.Costs.SwitchOrbs));
+    }
+
+    void OnSwitchAnswer(string to, int? button)
+    {
+        _asked = null;
+        Redraw();
+        if (button is null) return;
+        // A free change has one button; the server ignores how it is paid.
+        bool gold = button == 0 && _state is { FreeRespec: false, Switches: > 0 };
+        if (!Act(new AtlasAscSwitch(to, gold ? AtlasAscProtocol.PayGold : AtlasAscProtocol.PayOrbs, Confirm: true), fromNative: true))
+            Notify(AtlasAscProtocol.CodeBusy, "The change was not sent. Try again.");
+    }
+
+    /// <summary>Keeps the open question true to the state: closes it when it no longer applies.</summary>
+    void UpdateQuestion()
+    {
+        if (_asked is not { } asked) return;
+        if (_confirm is not { IsOpen: true } confirm)
+        {
+            _asked = null;
+            return;
+        }
+        if (_state is { Status: AtlasAscProtocol.StatusOk } state && state.Choice == asked.From
+            && _defs?.Hash == state.DefinitionsHash && Question(asked.To) is { } question
+            && _context?.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree) == true)
+            confirm.Update(question);
+        else
+            CloseQuestion();
+    }
+
+    void CloseQuestion()
+    {
+        _asked = null;
+        _confirm?.Close();
     }
 
     void OnChooserClosed(bool failed)
@@ -241,8 +339,9 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
 
     void ResetChoicePrompt()
     {
-        _choiceFresh = _choicePrompted = false;
+        _choiceFresh = _choicePrompted = _pickWhenFresh = false;
         CloseChooser();
+        CloseQuestion();
     }
 
     // ---- server messages ----
@@ -483,7 +582,12 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
                 if (!_busy) Request();
                 UpdateChooser();
             }
-            else CloseChooser();
+            else
+            {
+                _pickWhenFresh = false;
+                CloseChooser();
+                CloseQuestion();
+            }
             Draw();
         });
     }
@@ -516,10 +620,19 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         }
     }
 
-    /// <summary>The header button opens or closes the panel and, with it, the native wheel.</summary>
+    /// <summary>The header button opens or closes the game's choice window; on hosts without the game's windows, the
+    /// panel and, with it, the native wheel.</summary>
     void Toggle()
     {
         if (_panel is null) return;
+        if (!_panel.IsShown && NativeOnly)
+        {
+            bool open = _offeredHash is not null || _confirm is { IsOpen: true };
+            CloseChooser();
+            CloseQuestion();
+            if (!open) PickInGame();
+            return;
+        }
         if (!_panel.IsShown && TryOpenChooser(from: null)) return;
         SetOpen(!_panel.IsShown);
     }
@@ -527,6 +640,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void SetOpen(bool open)
     {
         if (_offeredFrom is not null) CloseChooser();
+        CloseQuestion();
         _wantOpen = open;
         _panelFailed = false;
         if (_wheels is not null) _wheels.Visible = open;
@@ -539,8 +653,8 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void Draw()
     {
         if (_unloading || _context is not { } ctx || _panel is null) return;
-        // While the game's window picks the ascendancy to change to, the panel makes room for it.
-        if (!_wantOpen || _panelFailed || _offeredFrom is not null || !ctx.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree))
+        // While the game's windows ask about a change, the panel makes room for them.
+        if (!_wantOpen || _panelFailed || _offeredFrom is not null || _confirm is { IsOpen: true } || !ctx.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree))
         {
             _panel.Hide();
             return;
@@ -654,6 +768,11 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             _staleTimeout = null;
             if (!_stale || _unloading) return;
             _stale = false;
+            if (_pickWhenFresh)
+            {
+                _pickWhenFresh = false;
+                Notify(AtlasAscProtocol.CodeInternal, NoAnswer);
+            }
             Draw();
         });
     }
