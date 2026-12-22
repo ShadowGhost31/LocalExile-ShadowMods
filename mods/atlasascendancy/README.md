@@ -69,7 +69,9 @@ come back from Atlas progress, the choice and allocations do not.
 - Map effects add to a map's Atlas stats when it opens, so they stack with Atlas passives and other mods that add map
   modifiers.
 - The client half (`Client/`, a LECE native client mod, optional) adds a button with the points spent and earned to the
-  Atlas passive tree header; it opens a panel to choose or change the ascendancy. A LECE build with the Atlas ascendancy
+  Atlas passive tree header; it opens a panel to choose or change the ascendancy. With the experimental LECE native
+  chooser, the first choice is offered when an eligible player opens the Atlas tree. The header button reopens a
+  dismissed chooser; switching and hosts without the chooser still use the panel. A LECE build with the Atlas ascendancy
   service also shows the chosen ascendancy as a wheel in the Atlas tree: click a highlighted passive to allocate it, or
   use the Atlas tree's refund mode (Atlas Refund Points) or gold respec mode to refund one. Where that service also draws
   the game's own ascendancy button and points box, the button on the wheel's edge opens and closes the wheel (it starts
@@ -87,7 +89,7 @@ come back from Atlas progress, the choice and allocations do not.
 - Installing the client data needs a LECE build that appends class-less `Ascendancy` rows and Atlas ascendancy
   `PassiveSkills` rows (LECE `DAT037`/`DAT038`). It changes the client's game data, so a server with it admits only
   clients with the same content, and its Gateway must skip class-less `Ascendancy` rows (LocalExile pull request
-  [#2547](https://github.com/LocalExile/LocalExile/pull/2547), not merged yet).
+  [#2547](https://github.com/LocalExile/LocalExile/pull/2547), merged after v0.9.1-beta).
 - The client half loads only on 3.29.3d (its data and the wheel are built for that client); on 3.29.3c use `/atlasasc`.
 - The mod does not use Atlas Tree Expansion.
 

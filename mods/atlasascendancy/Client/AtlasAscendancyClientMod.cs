@@ -34,8 +34,13 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     IClientContext? _context;
     AscPanel? _panel;
     IAscWheels? _wheels;
+    IAscChooser? _chooser;
     AtlasAscDefinitions? _defs;
     AtlasAscState? _state;
+    // A timeout lets the old panel draw again, but must not make an old state eligible for an automatic prompt.
+    bool _choiceFresh;
+    bool _choicePrompted;
+    string? _offeredHash;
     // The highest Rev applied since the connection (or character) changed: an older state is dropped.
     long? _revFloor;
     ISlotAttachment? _button;
@@ -44,8 +49,8 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     bool _wantOpen;
     bool _panelFailed;
     bool _busy;
-    // The change awaiting its answer came from the wheel: the answer is shown as a toast.
-    bool _busyFromWheel;
+    // The change awaiting its answer came from the native tree UI: the answer is shown as a toast.
+    bool _busyFromNative;
     string? _status;
     bool _statusIsError;
     string? _refetchedFor;
@@ -68,6 +73,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _unloading = false;
         _panel = new AscPanel(context, this);
         _wheels = CreateWheels(context);
+        _chooser = CreateChooser(context);
         if (_wheels is not null) _wheels.Visible = _wantOpen;
         context.TrackDisposable(context.Net.On<AtlasAscDefinitions>(defs => OnGameThread(() => OnDefinitions(defs))));
         context.TrackDisposable(context.Net.On<AtlasAscState>(state => OnGameThread(() => OnState(state))));
@@ -91,6 +97,10 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         }
         _wheels?.Dispose();
         _wheels = null;
+        _chooser?.Dispose();
+        _chooser = null;
+        _offeredHash = null;
+        _choiceFresh = _choicePrompted = false;
         _timeout?.Dispose();
         _timeout = null;
         _redraw?.Dispose();
@@ -134,6 +144,72 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         }
     }
 
+    // ---- initial choice ----
+
+    static IAscChooser? CreateChooser(IClientContext context)
+    {
+        try
+        {
+            return ChooserProbe.Create(context);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            return null; // An older host has no chooser types; the panel still offers the choice.
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            context.Logger.Warn($"Atlas Ascendancy: cannot use the native chooser ({ex.Message}); use the panel.");
+            return null;
+        }
+    }
+
+    bool CanOfferChoice(string hash) =>
+        !_unloading && _choiceFresh && !_stale
+        && _state is { Status: AtlasAscProtocol.StatusOk, Unlocked: true, Choice: null } state
+        && state.DefinitionsHash == hash && _defs?.Hash == hash
+        && _context?.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree) == true;
+
+    void UpdateChooser()
+    {
+        if (_offeredHash is { } hash && !CanOfferChoice(hash)) CloseChooser();
+        if (!_choicePrompted && _panel is { IsShown: false }) TryOpenChooser();
+    }
+
+    bool TryOpenChooser()
+    {
+        if (_busy || _chooser is not { } chooser || _defs is not { Hash: { Length: > 0 } hash,
+                Ascendancies: { Count: >= 1 and <= 3 } choices } || !CanOfferChoice(hash))
+            return false;
+
+        var ids = choices.Select(choice => choice?.Id ?? "").ToArray();
+        if (ids.Any(string.IsNullOrWhiteSpace) || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length) return false;
+        if (!chooser.TryShow(ids, id =>
+            {
+                if (!CanOfferChoice(hash)) return;
+                // The choice request stays separate from paid switching, even if newer state arrives while the
+                // native window is closing. The server alone decides whether the initial choice is still allowed.
+                if (!Act(new AtlasAscChoose(id), fromNative: true))
+                    Notify(AtlasAscProtocol.CodeBusy, "The choice was not sent. Open Atlas Ascendancy to try again.");
+            })) return false;
+
+        _offeredHash = hash;
+        _choicePrompted = true;
+        _wantOpen = false;
+        return true;
+    }
+
+    void CloseChooser()
+    {
+        _offeredHash = null;
+        _chooser?.Close();
+    }
+
+    void ResetChoicePrompt()
+    {
+        _choiceFresh = _choicePrompted = false;
+        CloseChooser();
+    }
+
     // ---- server messages ----
 
     void OnDefinitions(AtlasAscDefinitions? defs)
@@ -141,6 +217,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         if (defs?.Hash is null) return;
         _defs = defs;
         UpdateWheels();
+        UpdateChooser();
         if (_state is not null) Draw();
     }
 
@@ -158,6 +235,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             if (state.Code is null && !_busy && _state is { } held && held.Rev != state.Rev) _status = null;
             _state = state;
             _revFloor = WheelModel.FloorAfter(_revFloor, state);
+            _choiceFresh = true;
             _stale = false;
             _staleTimeout?.Dispose();
             _staleTimeout = null;
@@ -179,6 +257,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
 
         UpdateButton();
         UpdateWheels();
+        UpdateChooser();
         Draw();
     }
 
@@ -206,14 +285,14 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void Answered(string code, string? message)
     {
         if (_context is not { } ctx) return;
-        bool fromWheel = _busy && _busyFromWheel;
+        bool fromNative = _busy && _busyFromNative;
         _busy = false;
-        _busyFromWheel = false;
+        _busyFromNative = false;
         _timeout?.Dispose();
         _timeout = null;
         _status = message;
         _statusIsError = code is not ("ok" or "noop");
-        if (fromWheel) Notify(code, message);
+        if (fromNative) Notify(code, message);
         _settle?.Dispose();
         _settle = ctx.Scheduler.RunAfter(SettleTime, () =>
         {
@@ -222,7 +301,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         });
     }
 
-    /// <summary>Tells the player the answer to a wheel click (the panel may be closed): a toast, else a local chat line.</summary>
+    /// <summary>Tells the player the answer to a native UI action: a toast, else a local chat line.</summary>
     void Notify(string code, string? message)
     {
         if (_context is not { } ctx) return;
@@ -276,6 +355,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _stale = true;
         _staleTimeout?.Dispose();
         _staleTimeout = null;
+        ResetChoicePrompt();
         CancelBusy();
         Draw();
     }
@@ -286,6 +366,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _state = null;
         _revFloor = null;
         _stale = false;
+        ResetChoicePrompt();
         CancelBusy();
         UpdateWheels();
         if (_context?.Game.Screens.IsPanelOpen(GamePanel.AtlasPassiveTree) == true) Request();
@@ -295,7 +376,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void CancelBusy()
     {
         _busy = false;
-        _busyFromWheel = false;
+        _busyFromNative = false;
         _status = null;
         _timeout?.Dispose();
         _timeout = null;
@@ -336,15 +417,16 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     {
         if (_state?.Status != AtlasAscProtocol.StatusOk) return;
         if (action.Pay is null)
-            Act(new AtlasAscAllocate(action.Node), fromWheel: true);
+            Act(new AtlasAscAllocate(action.Node), fromNative: true);
         else
-            Act(new AtlasAscRefund(action.Node, action.Pay), fromWheel: true);
+            Act(new AtlasAscRefund(action.Node, action.Pay), fromNative: true);
     }
 
     void IWheelOwner.OnWheelChanged()
     {
         // The stock points box may have come or gone: the header button shows the points only without it.
         UpdateButton();
+        UpdateChooser();
         Redraw();
     }
 
@@ -361,7 +443,12 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         if (e.Panel != GamePanel.AtlasPassiveTree) return;
         OnGameThread(() =>
         {
-            if (e.IsOpen) Request();
+            if (e.IsOpen)
+            {
+                if (!_busy) Request();
+                UpdateChooser();
+            }
+            else CloseChooser();
             Draw();
         });
     }
@@ -398,6 +485,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void Toggle()
     {
         if (_panel is null) return;
+        if (!_panel.IsShown && TryOpenChooser()) return;
         SetOpen(!_panel.IsShown);
     }
 
@@ -467,26 +555,25 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     }
 
     /// <summary>Sends one change and waits for its answer; the server takes one at a time and drops extra clicks. A
-    /// wheel click skips the panel's settle time (the wheel drops clicks on an older drawing by its tag) but keeps the
-    /// server's spacing between changes.</summary>
-    void Act<T>(T message, bool fromWheel = false)
+    /// native action skips the panel's settle time but keeps the server's spacing between changes.</summary>
+    bool Act<T>(T message, bool fromNative = false)
     {
-        if (_busy || _stale || (_settle is not null && !fromWheel) || _unloading || _context is not { } ctx) return;
+        if (_busy || _stale || (_settle is not null && !fromNative) || _unloading || _context is not { } ctx) return false;
         long now = Environment.TickCount64;
-        if (now - _lastChange < ChangeSpacingMs) return;
+        if (now - _lastChange < ChangeSpacingMs) return false;
         _lastChange = now;
         ctx.Net.Send(message);
         _busy = true;
-        _busyFromWheel = fromWheel;
+        _busyFromNative = fromNative;
         _status = null;
         _timeout?.Dispose();
         _timeout = ctx.Scheduler.RunAfter(AnswerTimeout, () =>
         {
             _timeout = null;
             if (!_busy || _unloading) return;
-            if (_busyFromWheel) Notify(AtlasAscProtocol.CodeInternal, NoAnswer);
+            if (_busyFromNative) Notify(AtlasAscProtocol.CodeInternal, NoAnswer);
             _busy = false;
-            _busyFromWheel = false;
+            _busyFromNative = false;
             _status = NoAnswer;
             _statusIsError = true;
             // The server may have made the change anyway: ask what it holds now.
@@ -494,6 +581,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             Draw();
         });
         Redraw();
+        return true;
     }
 
     void Request()
@@ -503,10 +591,10 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         long now = Environment.TickCount64;
         if (now - _lastRequest < RequestSpacingMs) return;
         _lastRequest = now;
-        ctx.Net.Send(new AtlasAscRequest(_defs?.Hash));
 
         // Until the answer, what the panel shows may belong to another character or Atlas tree: no actions.
         MarkStale();
+        ctx.Net.Send(new AtlasAscRequest(_defs?.Hash));
     }
 
     /// <summary>What is drawn may be old until the next state: no change goes out (for at most the answer timeout).</summary>
@@ -514,6 +602,8 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     {
         if (_context is not { } ctx) return;
         _stale = true;
+        _choiceFresh = false;
+        CloseChooser();
         _staleTimeout?.Dispose();
         _staleTimeout = ctx.Scheduler.RunAfter(AnswerTimeout, () =>
         {
