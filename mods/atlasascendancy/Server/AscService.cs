@@ -111,23 +111,32 @@ internal sealed class AscService(IModContext mod, AscDefinitions defs, AscSettin
     {
         if (!mod.Lifetime.IsActive || !HasAtlas(player)) return;
         int announce;
+        bool reset;
         AscState state;
         try
         {
-            (announce, state) = Saves.Atomically(() =>
+            (announce, reset, state) = Saves.Atomically(() =>
             {
                 var snap = Snapshot(player);
-                if (!snap.Read.Writable) return (0, snap.State);
-                int send = mod.Lifetime.IsActive && CanSend(player) ? snap.Announce : 0;
+                if (!snap.Read.Writable || global::Game.HardcoreProgressBlocked(player)) return (0, false, snap.State);
+                bool sendable = mod.Lifetime.IsActive && CanSend(player);
+                int send = sendable ? snap.Announce : 0;
+                bool tellReset = sendable && snap.State.ResetNotice;
                 var next = AscRules.MarkAnnounced(snap.State, send);
+                if (tellReset) next = AscRules.MarkResetTold(next);
                 Write(player, snap.Json, next);
-                return (send, next);
+                return (send, tellReset, next);
             });
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             mod.Log($"{Who(player)}: refresh ({reason}) skipped: {ex.Message}");
             return;
+        }
+        if (reset)
+        {
+            mod.Log($"{Who(player)}: passives of the old trees given back ({reason})");
+            await AscText.Tell(player, AscText.PassivesReturned);
         }
         if (announce == 0) return;
         mod.Log($"{Who(player)}: earned {AscRules.Earned(defs, state)} point(s) ({reason}), announced {announce}");

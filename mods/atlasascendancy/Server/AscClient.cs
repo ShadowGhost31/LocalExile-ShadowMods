@@ -107,6 +107,10 @@ internal sealed class AscClient(IModContext mod, AscService service)
         return _bridge.SendState(player, service.Definitions, status, view, code, message);
     }
 
+    /// <summary>The Void Hunger vessel of a client half that has spoken on this connection.</summary>
+    public Task SendHunger(Player player, int current, int max, bool feast, int feastSeconds) =>
+        TrySend(player, () => _bridge.SendHunger(player, current, max, feast, feastSeconds));
+
     async Task TrySend(Player player, Func<Task> send)
     {
         try { await send(); }

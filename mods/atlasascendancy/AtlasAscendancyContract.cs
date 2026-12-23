@@ -101,3 +101,14 @@ public sealed record AtlasAscState(string DefinitionsHash, string Status, bool U
 /// player is handled, is answered <c>busy</c>; an <see cref="AtlasAscRequest"/> then (or within 100 ms of the previous
 /// one) is dropped without an answer: a client that gets no state asks again after a timeout, at least 100 ms later.</summary>
 public sealed record AtlasAscReply(string Code, string Message);
+
+/// <summary>Server to client: The Voidbound's Void Hunger in the Map the player is in. Sent only while a Map opened with
+/// The Voidbound's talents is played, to everyone in it whose client half has spoken on this connection, only when a value
+/// changes and at most every 200 ms. A zone change is a new connection: send <see cref="AtlasAscRequest"/> after entering
+/// an area to receive it. Nothing is sent on leaving, so hide the vessel on every area change. A client half that does not
+/// know this type ignores it.</summary>
+/// <param name="Current">Charges held. They stay at <c>Max</c> while a Feast runs and drop to 0 when it ends.</param>
+/// <param name="Max">10, or 20 with Insatiable.</param>
+/// <param name="Feast">A Feast is running: draw the vessel emptying over <c>FeastSeconds</c>.</param>
+/// <param name="FeastSeconds">Seconds of the running Feast left, rounded up, when this was sent; 0 without one.</param>
+public sealed record AtlasAscHunger(int Current, int Max, bool Feast, int FeastSeconds);

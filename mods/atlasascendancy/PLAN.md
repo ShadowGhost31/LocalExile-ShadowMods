@@ -1,5 +1,9 @@
 # Atlas Ascendancy: design plan
 
+> **Superseded in part.** Sections 4 and 8.1 describe the first design: seven passives per ascendancy and no native
+> wheel. The current passives are in README.md, `definitions.json` and `Server/AscTuning.cs`, and the wheel is drawn in
+> the game's own Atlas tree. The rules on points, saves, payments and the protocol (sections 1, 3 and 6) still apply.
+
 > Planning document. The server half (points, choice, allocation, refunds, changes, `/atlasasc` and the map effects of
 > sections 4.3-4.4) is implemented in `Server/`, with the server end of the client protocol (section 6). Spike stage A
 > showed that the stock client does not draw ascendancy rows in the Atlas tree (section 8.1), so the native wheel

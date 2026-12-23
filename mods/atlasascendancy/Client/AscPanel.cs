@@ -46,6 +46,7 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
     const float NodeHeight = 40f;
     const float NodeRow = 74f;
     const float ColumnGap = 16f;
+    const int BranchWidth = 2;
     // Room for 23 button capitals ("Change Atlas Ascendancy", "Pay 40 Orbs of Unmaking").
     const float WideButton = 400f;
     const string EffectColour = "136, 136, 255";
@@ -344,12 +345,14 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
             UiLayout.SmallFont, Colour.Muted, 22f) + 6f;
     }
 
-    /// <summary>The start on top, then one row per branch from the start outwards (a row has room for a whole passive
-    /// name in the button's capitals; three branches side by side would not).</summary>
+    /// <summary>The start on top, then the branches from the start outwards, one row each and at most two passives in a
+    /// row (a row has room for a whole passive name in the button's capitals; three side by side would not). A longer
+    /// branch goes on in the next row, and then a line separates the branches.</summary>
     float Tree(UiLayout ui, float y, AtlasAscState state, AscTree tree, bool canAct)
     {
-        int depth = Math.Max(1, tree.Rows);
+        int depth = Math.Clamp(tree.Rows, 1, BranchWidth);
         float width = (Inner - (depth - 1) * ColumnGap) / depth;
+        bool wrapped = tree.Rows > BranchWidth;
         if (tree.Start is { } start)
         {
             float startWidth = Math.Min(width, WideButton);
@@ -359,10 +362,18 @@ internal sealed class AscPanel(IClientContext context, IAscCommands commands) : 
 
         foreach (var branch in tree.Columns)
         {
+            if (wrapped)
+            {
+                ui.Divider(Pad, y - 4f, Inner);
+                y += 6f;
+            }
+
             for (int step = 0; step < branch.Count; step++)
             {
+                if (step > 0 && step % BranchWidth == 0) y += NodeRow;
                 var node = branch[step];
-                Node(ui, Pad + step * (width + ColumnGap), y, width, node, AscTree.StateOf(node, state, tree), canAct);
+                Node(ui, Pad + step % BranchWidth * (width + ColumnGap), y, width, node,
+                    AscTree.StateOf(node, state, tree), canAct);
             }
             y += NodeRow;
         }

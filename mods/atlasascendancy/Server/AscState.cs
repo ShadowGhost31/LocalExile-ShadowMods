@@ -39,6 +39,10 @@ public sealed record AscState
     /// and the client's cache; nothing relies on steps of exactly one.</summary>
     public long Rev { get; init; }
 
+    /// <summary>The passives of a version 1 save were given back (<see cref="AscStore"/>) and the player has not been
+    /// told yet.</summary>
+    public bool ResetNotice { get; init; }
+
     public IReadOnlyList<string> AllocOf(int preset) =>
         preset >= 0 && preset < Alloc.Count ? Alloc[preset] : [];
 
@@ -68,11 +72,15 @@ public readonly record struct AscRead(AscReadStatus Status, AscState State, stri
     public bool Writable => Status is AscReadStatus.Empty or AscReadStatus.Ok;
 }
 
-/// <summary>The saved form (<c>AccountData["atlasascendancy.state"]</c>): versioned JSON, read strictly.</summary>
+/// <summary>The saved form (<c>AccountData["atlasascendancy.state"]</c>): versioned JSON, read strictly.
+///
+/// <para>Version 1 was written for the seven-passive trees. Version 2's trees reuse some of those node ids with another
+/// meaning, so a version 1 save is told apart by its version alone: its choice, points and history are kept and every
+/// passive is given back, free. The next write stores it as version 2, so this happens once.</para></summary>
 public static class AscStore
 {
     public const string Key = "atlasascendancy.state";
-    public const int Version = 1;
+    public const int Version = 2;
     const int MaxNodesPerPreset = 64;
 
     public static AscRead Read(string? json)
@@ -124,7 +132,10 @@ public static class AscStore
             Announced = file.Announced,
             Switches = file.Switches,
             Rev = file.Rev,
+            ResetNotice = file.ResetNotice == true,
         };
+        if (version < 2 && state.Alloc.Any(p => p.Count > 0))
+            state = state.WithoutAllocations() with { ResetNotice = true, Rev = state.Rev + 1 };
         return new(AscReadStatus.Ok, state, null);
     }
 
@@ -135,12 +146,12 @@ public static class AscStore
             state.EarnedHigh,
             state.AtlasCompleteAt is null && state.Voidstones4At is null ? null
                 : new LatchFile(state.AtlasCompleteAt?.ToUniversalTime(), state.Voidstones4At?.ToUniversalTime()),
-            state.Announced, state.Switches, state.Rev);
+            state.Announced, state.Switches, state.Rev, state.ResetNotice ? true : null);
         return JsonSerializer.Serialize(file, AscStateJson.Default.StateFile);
     }
 
     internal sealed record StateFile(int V, string? Choice, List<List<string>>? Alloc, int EarnedHigh, LatchFile? Latch,
-        int Announced, int Switches, long Rev);
+        int Announced, int Switches, long Rev, bool? ResetNotice = null);
 
     internal sealed record LatchFile(DateTimeOffset? AtlasComplete, DateTimeOffset? Voidstones4);
 }

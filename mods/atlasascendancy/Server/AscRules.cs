@@ -76,6 +76,10 @@ public static class AscRules
         (state.Announced | announce) == state.Announced ? state
             : state with { Announced = state.Announced | announce, Rev = state.Rev + 1 };
 
+    /// <summary>Records that the player was told their old passives were given back.</summary>
+    public static AscState MarkResetTold(AscState state) =>
+        state.ResetNotice ? state with { ResetNotice = false, Rev = state.Rev + 1 } : state;
+
     /// <summary>Points to spend: the most earned, within the current cap.</summary>
     public static int Earned(AscDefinitions defs, AscState state) => Math.Clamp(state.EarnedHigh, 0, defs.Points.Max);
 

@@ -43,19 +43,22 @@ internal sealed class AscTree
         if (Start is not null)
         {
             seen.Add(Start.Id);
-            // Each neighbour of the start opens a branch; a branch holds what is reached from it first.
+            // Each neighbour of the start opens a branch; a branch holds what is reached from it first. The branches
+            // grow together one step at a time, so that in a ring no branch takes over the others.
+            var queue = new Queue<(string Id, List<AtlasAscNodeInfo> Column)>();
             foreach (string root in adjacent[Start.Id])
             {
                 if (!seen.Add(root)) continue;
                 var column = new List<AtlasAscNodeInfo>();
-                var queue = new Queue<string>([root]);
-                while (queue.TryDequeue(out string? id))
-                {
-                    column.Add(_byId[id]);
-                    foreach (string next in adjacent[id])
-                        if (seen.Add(next)) queue.Enqueue(next);
-                }
                 columns.Add(column);
+                queue.Enqueue((root, column));
+            }
+
+            while (queue.TryDequeue(out var step))
+            {
+                step.Column.Add(_byId[step.Id]);
+                foreach (string next in adjacent[step.Id])
+                    if (seen.Add(next)) queue.Enqueue((next, step.Column));
             }
         }
         // Nodes not connected to the start (bad data): shown in a last column, never allocatable.

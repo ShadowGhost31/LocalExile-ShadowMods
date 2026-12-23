@@ -6,6 +6,7 @@ namespace LocalExile.Mods.AtlasAscendancy;
 internal static class AscText
 {
     public const string Prefix = "[Atlas Ascendancy] ";
+    public const string PassivesReturned = "The ascendancy trees have changed: your old passives were removed and their points are yours again, free.";
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     public static Task Tell(Player player, string text) =>
@@ -120,8 +121,8 @@ internal static class AscText
             AscRequestKind.Allocate => $"Allocated {decision.Node?.Name}{spent}.",
             AscRequestKind.Refund when decision.Node is null => "Refunded an unknown saved passive (free).",
             AscRequestKind.Refund => $"Refunded {decision.Node.Name}{paid}{spent}.",
-            _ when switched => $"You now follow {name}. All Atlas Ascendancy passives were refunded. " +
-                (decision.Pay == AscPay.None ? "This change was free." : $"Paid{paid[4..]}."),
+            // Short on purpose: the client shows it in a toast, which cuts the text after three lines.
+            _ when switched => $"You now follow {name}{(decision.Pay == AscPay.None ? "" : paid)}. All passives refunded.",
             _ => $"You now follow {name}. {Points(view.Earned)} to spend: /atlasasc alloc <passive> (/atlasasc info lists them).",
         };
     }

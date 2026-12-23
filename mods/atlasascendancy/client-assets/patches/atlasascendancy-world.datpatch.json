@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "modId": "atlasascendancy",
+  "tables": {
+    "MonsterVarieties": {
+      "append": [
+        {
+          "key": "AtlasAsc_VoidDevourer",
+          "cloneFromId": "Metadata/Monsters/AtlasInvaders/BlackStarMonsters/BlackStarFodder1",
+          "fields": {
+            "Id": "Metadata/Monsters/Mods/atlasascendancy/VoidDevourer",
+            "BaseMonsterTypeIndex": "Metadata/Monsters/Mods/atlasascendancy/VoidDevourer",
+            "Name": "Void Devourer",
+            "AOFiles": [
+              "Metadata/Monsters/Mods/atlasascendancy/VoidDevourer.ao"
+            ],
+            "ACTFiles": [
+              "Metadata/Monsters/Mods/atlasascendancy/VoidDevourer.act"
+            ],
+            "MovementSpeed": 26,
+            "ObjectSize": 5,
+            "MinimumAttackDistance": 5,
+            "MaximumAttackDistance": 14,
+            "ModelSizeMultiplier": 100
+          }
+        },
+        {
+          "key": "AtlasAsc_VoidHound",
+          "cloneFromId": "Metadata/Monsters/AtlasInvaders/BlackStarMonsters/BlackStarFodder2",
+          "fields": {
+            "Id": "Metadata/Monsters/Mods/atlasascendancy/VoidHound",
+            "BaseMonsterTypeIndex": "Metadata/Monsters/Mods/atlasascendancy/VoidHound",
+            "Name": "Void Hound",
+            "AOFiles": [
+              "Metadata/Monsters/Mods/atlasascendancy/VoidHound.ao"
+            ],
+            "ACTFiles": [
+              "Metadata/Monsters/Mods/atlasascendancy/VoidHound.act"
+            ],
+            "MovementSpeed": 38,
+            "ObjectSize": 3,
+            "MinimumAttackDistance": 4,
+            "MaximumAttackDistance": 14,
+            "ModelSizeMultiplier": 100
+          }
+        },
+        {
+          "key": "AtlasAsc_VoidWatcher",
+          "cloneFromId": "Metadata/Monsters/LeagueCrucible/Fire/Eye",
+          "fields": {
+            "Id": "Metadata/Monsters/Mods/atlasascendancy/VoidWatcher",
+            "BaseMonsterTypeIndex": "Metadata/Monsters/Mods/atlasascendancy/VoidWatcher",
+            "Name": "Void Watcher",
+            "AOFiles": [
+              "Metadata/Monsters/Mods/atlasascendancy/VoidWatcher.ao"
+            ],
+            "ACTFiles": [
+              "Metadata/Monsters/Mods/atlasascendancy/VoidWatcher.act"
+            ],
+            "MovementSpeed": 25,
+            "ObjectSize": 3,
+            "MinimumAttackDistance": 6,
+            "MaximumAttackDistance": 30,
+            "ModelSizeMultiplier": 100
+          }
+        }
+      ]
+    },
+    "MiscObjects": {
+      "append": [
+        {
+          "key": "AtlasAsc_VoidTear",
+          "cloneFromRow": 666,
+          "fields": {
+            "Id": "AtlasAsc_VoidTear",
+            "EffectVirtualPath": "Metadata/Effects/Mods/atlasascendancy/VoidTear"
+          }
+        },
+        {
+          "key": "AtlasAsc_SurveyBeacon",
+          "cloneFromRow": 666,
+          "fields": {
+            "Id": "AtlasAsc_SurveyBeacon",
+            "EffectVirtualPath": "Metadata/Effects/Mods/atlasascendancy/SurveyBeacon"
+          }
+        }
+      ]
+    },
+    "MtxTypes": {
+      "append": [
+        {
+          "key": "AtlasAsc_PortalMtx",
+          "cloneFromRow": 203,
+          "fields": {
+            "Id": "Metadata/Items/MicrotransactionItemEffects/Mods/atlasascendancy/MicrotransactionVoidPortal",
+            "Name": "Void Portal Effect",
+            "__col18": "AtlasAscVoidPortal",
+            "Description1": "Portals opened by the Atlas Ascendancy."
+          }
+        }
+      ]
+    },
+    "MtxTypeGameSpecific": {
+      "append": [
+        {
+          "key": "AtlasAsc_PortalMtxGame",
+          "cloneFromRow": 203,
+          "fields": {
+            "Type": "$ref:MtxTypes:AtlasAsc_PortalMtx"
+          }
+        }
+      ]
+    },
+    "MicrotransactionPortalVariations": {
+      "append": [
+        {
+          "key": "AtlasAsc_OneWayPortal",
+          "cloneFromRow": 1,
+          "fields": {
+            "MtxTypeGameSpecific": "$ref:MtxTypeGameSpecific:AtlasAsc_PortalMtxGame",
+            "Index": 316,
+            "AOFile": "Metadata/Effects/Mods/atlasascendancy/OneWayPortal.ao",
+            "MapAOFile": "Metadata/Effects/Mods/atlasascendancy/OneWayPortal_map.ao"
+          }
+        }
+      ]
+    }
+  }
+}

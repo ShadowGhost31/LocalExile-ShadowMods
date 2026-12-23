@@ -1,87 +1,129 @@
 {
-  "version": 1,
-  "points": {
-    "atlasComplete": 2,
-    "voidstones": 2,
-    "max": 4
-  },
-  "costs": {
-    "refundRespecPoints": 5,
-    "refundGold": 10000,
-    "switchOrbs": 40,
-    "switchGold": 200000
-  },
+  "version": 2,
+  "points": { "atlasComplete": 2, "voidstones": 2, "max": 4 },
+  "costs": { "refundRespecPoints": 5, "refundGold": 10000, "switchOrbs": 40, "switchGold": 200000 },
   "ascendancies": [
     {
       "id": "AtlasAsc_Cartographer",
       "key": "cartographer",
       "name": "The Cartographer",
-      "description": "Order, control and predictability: cleaner maps, steadier sustain and more scarabs.",
+      "description": "Plan your route through the Atlas: more from your Maps, on terms you choose.",
       "nodes": [
         {
           "id": "AtlasAsc_Cartographer_Start",
           "key": "start",
           "name": "The Cartographer",
           "start": true,
-          "links": ["a1", "b1", "c1"],
-          "text": ["2% increased Maps found in your Maps"],
-          "stats": { "map_map_item_drop_chance_+%": 2 }
-        },
-        {
-          "id": "AtlasAsc_Cartographer_A1",
-          "key": "a1",
-          "name": "Precise Coordinates",
-          "links": ["start", "a2"],
-          "text": ["Maps you open have no Thorns or \"no regeneration\" modifiers"],
-          "effect": {
-            "kind": "remove_map_stats",
-            "remove": [
-              "map_rare_monsters_physical_thorns_for_x_damage",
-              "map_rare_monsters_elemental_thorns_for_x_damage",
-              "map_players_no_regeneration_including_es",
-              "map_player_no_regeneration"
-            ]
-          }
-        },
-        {
-          "id": "AtlasAsc_Cartographer_A2",
-          "key": "a2",
-          "name": "Unchanging Borders",
-          "links": ["a1"],
-          "text": ["12% chance for the Map Device not to consume a non-unique Map"],
-          "effect": { "kind": "keep_map", "value": 12 }
-        },
-        {
-          "id": "AtlasAsc_Cartographer_B1",
-          "key": "b1",
-          "name": "Charted Route",
-          "links": ["start", "b2"],
-          "text": ["Map Bosses have 25% chance to drop an additional Map"],
-          "stats": { "map_boss_chance_to_drop_additional_map_permillage": 250 }
-        },
-        {
-          "id": "AtlasAsc_Cartographer_B2",
-          "key": "b2",
-          "name": "Surveyed Ground",
-          "links": ["b1"],
-          "text": ["25% increased Maps found in your Maps"],
-          "stats": { "map_map_item_drop_chance_+%": 25 }
+          "links": ["c1", "c2", "c3", "c4"],
+          "text": [
+            "Route: 4% increased Quantity of Items found in your Maps for each of the last 5 different Maps you opened",
+            "A Map that is still on your Route has 20% less Items, and the Route is lost"
+          ],
+          "effect": "route"
         },
         {
           "id": "AtlasAsc_Cartographer_C1",
           "key": "c1",
-          "name": "Clean Canvas",
-          "links": ["start", "c2"],
-          "text": ["15% increased quantity of Scarabs found in your Maps"],
-          "stats": { "map_+%_increased_scarab_drops": 15 }
+          "name": "Terra Incognita",
+          "links": ["start", "c5", "c8"],
+          "text": [
+            "Maps you open have 2 additional random Modifiers",
+            "3% increased Quantity of Items found in your Maps per Modifier",
+            "Modifiers of your Maps have 25% increased Effect"
+          ],
+          "stats": { "map_mod_effect_+%_for_non_unique_maps": 25 },
+          "effect": "terra_incognita"
         },
         {
           "id": "AtlasAsc_Cartographer_C2",
           "key": "c2",
-          "name": "Creator's Design",
-          "links": ["c1"],
-          "text": ["Map Bosses drop an additional Scarab"],
-          "stats": { "map_boss_additional_scarabs_to_drop": 1 }
+          "name": "Fair Wind",
+          "links": ["start", "c5", "c6"],
+          "text": [
+            "25% more Items found during the first 3 minutes in your Maps",
+            "After 3 minutes: 25% less Items found, and Monsters are 15% faster"
+          ],
+          "effect": "fair_wind"
+        },
+        {
+          "id": "AtlasAsc_Cartographer_C3",
+          "key": "c3",
+          "name": "Triangulation",
+          "links": ["start", "c6", "c7"],
+          "text": [
+            "Your Maps contain 3 Survey Beacons; stand next to one for 2 seconds to light it",
+            "10% more Items found per lit Beacon",
+            "Monsters have 12% more Life and deal 8% more Damage per lit Beacon"
+          ],
+          "effect": "triangulation"
+        },
+        {
+          "id": "AtlasAsc_Cartographer_C4",
+          "key": "c4",
+          "name": "Point of No Return",
+          "links": ["start", "c7", "c8"],
+          "text": [
+            "35% more Items found in your Maps",
+            "Your Maps have only one Portal"
+          ],
+          "effect": "point_of_no_return"
+        },
+        {
+          "id": "AtlasAsc_Cartographer_C5",
+          "key": "c5",
+          "name": "Trade Winds",
+          "links": ["c1", "c2"],
+          "text": [
+            "20% more Gold found in your Maps",
+            "10% less Currency found in your Maps",
+            "With Terra Incognita and Fair Wind: Fair Wind lasts 15 seconds longer per Map Modifier above 4"
+          ],
+          "stats": {
+            "map_gold_found_+%": 20,
+            "map_currency_drop_chance_+%_final_from_faridun_wish": -10
+          },
+          "effect": "trade_winds"
+        },
+        {
+          "id": "AtlasAsc_Cartographer_C6",
+          "key": "c6",
+          "name": "Ship's Log",
+          "links": ["c2", "c3"],
+          "text": [
+            "Maps not on your Route contain an additional Shrine",
+            "Maps on your Route contain no Shrines",
+            "With Fair Wind and Triangulation: Fair Wind lasts 30 seconds longer per lit Beacon"
+          ],
+          "effect": "ships_log"
+        },
+        {
+          "id": "AtlasAsc_Cartographer_C7",
+          "key": "c7",
+          "name": "Glittering Shores",
+          "links": ["c3", "c4"],
+          "text": [
+            "40% increased Rarity of Items found in your Maps",
+            "30% reduced Quantity of Items found in your Maps"
+          ],
+          "stats": {
+            "map_item_drop_rarity_+%": 40,
+            "map_item_drop_quantity_+%": -30
+          }
+        },
+        {
+          "id": "AtlasAsc_Cartographer_C8",
+          "key": "c8",
+          "name": "Sealed Orders",
+          "links": ["c4", "c1"],
+          "text": [
+            "Bosses of your Maps drop an additional Scarab",
+            "Bosses of your Maps have 30% increased Life and 15% increased Damage"
+          ],
+          "stats": {
+            "map_boss_additional_scarabs_to_drop": 1,
+            "map_boss_maximum_life_+%": 30,
+            "map_boss_damage_+%": 15
+          }
         }
       ]
     },
@@ -89,76 +131,117 @@
       "id": "AtlasAsc_Voidbound",
       "key": "voidbound",
       "name": "The Voidbound",
-      "description": "Risk, corruption and reward: harder maps and bosses that pay for it.",
+      "description": "Feed the Void Hunger in your Maps: it pays in items and takes it out of you.",
       "nodes": [
         {
           "id": "AtlasAsc_Voidbound_Start",
           "key": "start",
           "name": "The Voidbound",
           "start": true,
-          "links": ["a1", "b1", "c1"],
-          "text": ["1% increased quantity of Items found in your Maps"],
-          "stats": { "map_item_drop_quantity_+%": 1 }
+          "links": ["a1", "b1"],
+          "text": [
+            "Rare Monsters killed grant 1 Void Hunger and Unique Monsters 3, up to 10",
+            "Lose 1 Void Hunger every 8 seconds without such a kill",
+            "2% more Items found and 2% more Damage taken per Void Hunger"
+          ],
+          "effect": "void_hunger"
         },
         {
           "id": "AtlasAsc_Voidbound_A1",
           "key": "a1",
-          "name": "Ravenous Deep",
+          "name": "Insatiable",
           "links": ["start", "a2"],
-          "text": ["Maps you open have 1 additional random modifier", "4% increased quantity of Items found in your Maps"],
-          "stats": { "map_item_drop_quantity_+%": 4 },
-          "effect": { "kind": "extra_map_mod", "value": 1 }
+          "text": [
+            "Maximum Void Hunger is 20",
+            "Void Hunger is lost twice as fast",
+            "You do not regenerate Life while above 10 Void Hunger"
+          ],
+          "effect": "insatiable"
         },
         {
           "id": "AtlasAsc_Voidbound_A2",
           "key": "a2",
-          "name": "Price of Knowledge",
-          "links": ["a1"],
-          "text": ["Map Bosses have 60% more Life", "Map Bosses drop 3 additional Currency Items", "Map Bosses drop 30% more Items"],
+          "name": "Blood Trail",
+          "links": ["a1", "a3", "b4"],
+          "text": [
+            "60% increased number of Rare Monster packs in your Maps",
+            "Rare Monsters in your Maps have 1 additional Modifier"
+          ],
           "stats": {
-            "map_boss_maximum_life_+%": 60,
-            "map_boss_drops_additional_currency_items": 3,
-            "map_boss_dropped_item_quantity_+%": 30
+            "map_number_of_rare_packs_+%": 60,
+            "map_rare_monster_num_additional_modifiers": 1
           }
+        },
+        {
+          "id": "AtlasAsc_Voidbound_A3",
+          "key": "a3",
+          "name": "Feast",
+          "links": ["a2", "a4"],
+          "text": [
+            "At maximum Void Hunger, Feast for 10 seconds: 50% more Items found",
+            "Monsters are 25% faster during the Feast",
+            "After it you have no Void Hunger and gain none for 20 seconds"
+          ],
+          "effect": "feast"
+        },
+        {
+          "id": "AtlasAsc_Voidbound_A4",
+          "key": "a4",
+          "name": "Only the Strong",
+          "links": ["a3", "b2"],
+          "text": [
+            "Rare Monsters in your Maps drop three times as many Items",
+            "Normal Monsters in your Maps drop nothing",
+            "Rare Monsters have 60% more Life and deal 30% more Damage"
+          ],
+          "effect": "only_the_strong"
         },
         {
           "id": "AtlasAsc_Voidbound_B1",
           "key": "b1",
-          "name": "Hairline Faults",
+          "name": "Marked Prey",
           "links": ["start", "b2"],
-          "text": ["Corrupted Maps you open have 8% increased Item Rarity per implicit modifier"],
-          "effect": { "kind": "per_corrupted_implicit", "stats": { "map_item_drop_rarity_+%": 8 } }
+          "text": [
+            "A Void pack hunts you every 45 seconds, up to 8 per Map",
+            "Killing its leader grants 3 Void Hunger",
+            "A leader still alive after 20 seconds devours 5 Void Hunger and leaves"
+          ],
+          "effect": "marked_prey"
         },
         {
           "id": "AtlasAsc_Voidbound_B2",
           "key": "b2",
-          "name": "Eyes Beyond the Veil",
-          "links": ["b1"],
-          "text": ["25% increased effect of Eldritch Altar upsides in your Maps"],
-          "stats": { "map_primordial_altar_upside_effect_+%": 25 }
+          "name": "Numb",
+          "links": ["b1", "b3", "a4"],
+          "text": [
+            "Void Hunger does not increase Damage taken",
+            "4% less Recovery of Life and Energy Shield from all sources per Void Hunger"
+          ],
+          "effect": "numb"
         },
         {
-          "id": "AtlasAsc_Voidbound_C1",
-          "key": "c1",
-          "name": "Hollow Champions",
-          "links": ["start", "c2"],
-          "text": ["Rare Monsters in your Maps have 1 additional modifier", "20% more Rare Monster packs in your Maps"],
-          "stats": {
-            "map_rare_monster_num_additional_modifiers": 1,
-            "map_number_of_rare_packs_+%": 20
-          }
+          "id": "AtlasAsc_Voidbound_B3",
+          "key": "b3",
+          "name": "Void Tears",
+          "links": ["b2", "b4"],
+          "text": [
+            "With at least 5 Void Hunger, Rare Monsters killed have 20% chance to leave a Void Tear for 8 seconds",
+            "Monsters killed inside it drop 40% more Items",
+            "It costs 3 Void Hunger; inside it you are 40% slower and lose 6% of Life per second"
+          ],
+          "effect": "void_tears"
         },
         {
-          "id": "AtlasAsc_Voidbound_C2",
-          "key": "c2",
-          "name": "Glutted Abyss",
-          "links": ["c1"],
-          "text": ["Map Bosses of Maps with 6 or more explicit modifiers drop 2 additional Currency Items and an additional Scarab"],
-          "effect": {
-            "kind": "many_explicit_mods",
-            "value": 6,
-            "stats": { "map_boss_additional_currency_to_drop": 2, "map_boss_additional_scarabs_to_drop": 1 }
-          }
+          "id": "AtlasAsc_Voidbound_B4",
+          "key": "b4",
+          "name": "Endless Hunger",
+          "links": ["b3", "a2"],
+          "text": [
+            "Void Hunger is not lost over time and is kept between Maps",
+            "Only completed Maps grant Void Hunger, 1 each",
+            "Death burns all Void Hunger"
+          ],
+          "effect": "endless_hunger"
         }
       ]
     }

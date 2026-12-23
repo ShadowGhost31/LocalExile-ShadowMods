@@ -6,127 +6,136 @@ using GameServer.Modules.Atlas;
 namespace LocalExile.Mods.AtlasAscendancy;
 
 /// <summary>
-/// What the nodes do to Maps (PLAN.md §4.2). When a player opens an Atlas Map, <see cref="OnMapOpening"/> reads the
-/// opener's state once and fixes the run's share: activation effects change the opening itself (modifiers removed or
-/// added, the map kept), and the stats the nodes give are written into the run's content data by name.
-/// <see cref="OnMapAtlas"/> adds those stats to the run's Atlas stats each time its area stats are built, the way an
-/// Atlas passive's do. Only the opener's Atlas Ascendancy applies; a change takes effect on the next Map.
+/// What the nodes do to a Map when it is opened (PLAN.md §4.2). <see cref="OnMapOpening"/> reads the opener's state once
+/// and fixes the run's share: the opening itself (modifiers added, portals), the stats the nodes give, and what else is
+/// settled then, all written into the run's content data by name. <see cref="OnMapAtlas"/> adds those stats to the run's
+/// Atlas stats each time its area stats are built, the way an Atlas passive's do; <see cref="AscMap"/> runs the rest
+/// while the Map is played. Only the opener's Atlas Ascendancy applies; a change takes effect on the next Map.
 /// </summary>
 internal sealed class AscEffects
 {
-    /// <summary>Content data key: the opener's effective node Ids, '|' separated (for logs and later checks).</summary>
+    /// <summary>Content data key: the opener's effective node Ids, '|' separated.</summary>
     public const string NodesKey = "atlasascendancy.nodes";
     /// <summary>Content data key: the run's stats, <c>name=value</c> pairs separated by ';'.</summary>
     public const string StatsKey = "atlasascendancy.stats";
+    /// <summary>Content data key: <see cref="AscOpening"/>.</summary>
+    public const string PlanKey = "atlasascendancy.plan";
 
-    const string RegularMapBase = "Metadata/Items/Maps/MapKeyTier";
-    /// <summary>poewiki "Map": a non-unique unidentified map gives 30% increased item quantity (as the device adds it).</summary>
-    const int UnidentifiedMapQuantity = 30;
+    const string QuantityStat = "map_item_drop_quantity_+%";
+    const string ExtraShrinesStat = "map_num_extra_shrines";
 
     readonly IModContext _mod;
     readonly AscDefinitions _defs;
 
-    AscEffects(IModContext mod, AscDefinitions defs)
+    readonly AscContent _content;
+
+    AscEffects(IModContext mod, AscDefinitions defs, AscContent content)
     {
         _mod = mod;
         _defs = defs;
+        _content = content;
     }
 
-    /// <summary>Checks that the client knows every stat the definitions name; a typo stops the mod from loading.</summary>
-    public static AscEffects Create(IModContext mod, AscDefinitions defs)
+    /// <summary>Checks that the client knows every stat the definitions and the code name; a typo stops the mod from
+    /// loading.</summary>
+    public static AscEffects Create(IModContext mod, AscDefinitions defs, AscContent content)
     {
-        var unknown = defs.StatNames().Where(name => !global::Program.Stats.Has(name)).ToList();
+        var unknown = defs.StatNames().Append(QuantityStat).Append(ExtraShrinesStat)
+            .Where(name => !global::Program.Stats.Has(name)).Distinct(StringComparer.Ordinal).ToList();
         if (unknown.Count > 0)
             throw new InvalidDataException($"definitions.json names stats the client does not have: {string.Join(", ", unknown)}");
-        return new AscEffects(mod, defs);
-    }
-
-    static int FirstMapIndex(IReadOnlyList<MapDevice.Slot> slots)
-    {
-        for (int i = 0; i < slots.Count; i++)
-            if (slots[i].IsMap) return i;
-        return -1;
+        return new AscEffects(mod, defs, content);
     }
 
     /// <summary>GameEvents.MapOpening: applies the opener's effective nodes to an Atlas Map activation.</summary>
     public void OnMapOpening(MapOpening request)
     {
         if (request.Opening is not { } opening || request.Campaign || !opening.Area.UsesAtlas) return;
-        int mapIndex = FirstMapIndex(request.Slots);
-        if (mapIndex < 0) return;
+        MapDevice.Slot? mapSlot = null;
+        foreach (var candidate in request.Slots)
+            if (candidate.IsMap) { mapSlot = candidate; break; }
+        if (mapSlot is not { } slot) return;
         var player = request.Player;
         if (!AscService.HasAtlas(player)) return;
 
-        var read = AscStore.Read(global::Program.WorldOf(player).AccountData.Get(AscStore.Key));
-        var state = read.State;
+        var state = AscStore.Read(global::Program.WorldOf(player).AccountData.Get(AscStore.Key)).State;
         if (!AscRules.Unlocked(state)) return;
         var nodes = AscRules.EffectiveNodes(_defs, state, global::Game.AtlasActivePreset(player));
         if (nodes.Count == 0) return;
+        var talents = AscTalents.From(nodes);
 
-        var slot = request.Slots[mapIndex];
         var mods = opening.Mods;
         var stats = new Dictionary<string, int>(StringComparer.Ordinal);
-        void AddStats(IReadOnlyDictionary<string, int> add, int times)
-        {
-            foreach (var (name, value) in add)
-                stats[name] = (int)Math.Clamp((long)stats.GetValueOrDefault(name) + (long)value * times, int.MinValue, int.MaxValue);
-        }
-        foreach (var node in nodes) AddStats(node.Stats, 1);
+        void Add(string name, int value) =>
+            stats[name] = (int)Math.Clamp((long)stats.GetValueOrDefault(name) + value, int.MinValue, int.MaxValue);
+        foreach (var node in nodes)
+            foreach (var (name, value) in node.Stats)
+                Add(name, value);
 
         List<string> notes = [];
-        // The opening's own modifiers first (removed, then added), so the counts below see the map as it opens.
-        foreach (var effect in Effects(nodes, AscEffectKind.RemoveMapStats))
+        var data = global::Program.WorldOf(player).AccountData;
+        string area = opening.Area.Id;
+        int routeItems = 0;
+        bool repeated = false;
+        if (talents.Route)
         {
-            int removed = 0;
-            (mods, removed) = RemoveStats(mods, effect.Remove);
-            if (removed > 0) notes.Add($"removed {removed} modifier stat(s)");
+            var step = AscRoute.Open(AscCarryStore.Read(data.Get(AscCarryStore.Key)).Carry.Route, area);
+            repeated = step.Repeated;
+            routeItems = step.Items;
+            if (step.Quantity != 0) Add(QuantityStat, step.Quantity);
+            notes.Add(repeated ? "repeated on the Route" : $"Route +{step.Quantity}%");
         }
-        // A unique map keeps its fixed modifiers.
-        foreach (var effect in Effects(nodes, AscEffectKind.ExtraMapMod))
+
+        // A unique map keeps its fixed modifiers: Terra Incognita does nothing for it.
+        if (talents.Terra && slot.Rarity != ItemRarity.Unique)
         {
-            if (slot.Rarity == ItemRarity.Unique) break;
             int added;
-            (mods, added) = AddRandomMods(player, opening, slot, mods, effect.Value);
-            if (added > 0) notes.Add($"added {added} modifier(s)");
+            (mods, added) = AddRandomMods(player, opening, slot, mods, AscTuning.TerraExtraMods);
+            Add(QuantityStat, AscTuning.TerraQuantityPerMod * mods.ExplicitMods.Count);
+            notes.Add($"added {added} modifier(s), {mods.ExplicitMods.Count} in all");
         }
-        foreach (var effect in Effects(nodes, AscEffectKind.PerCorruptedImplicit))
+
+        double extend = talents.TradeWindsExtend ? AscWind.TradeWinds(mods.ExplicitMods.Count) : 0;
+        if (talents.ShipsLog && !repeated) Add(ExtraShrinesStat, 1);
+
+        ushort portal = opening.PortalVariation;
+        if (talents.NoReturn)
         {
-            int implicits = slot.Corrupted ? slot.Mods.Count(IsCorruptionImplicit) : 0;
-            if (implicits == 0) continue;
-            AddStats(effect.Stats, implicits);
-            notes.Add($"{implicits} corrupted implicit(s)");
-        }
-        foreach (var effect in Effects(nodes, AscEffectKind.ManyExplicitMods))
-        {
-            if (mods.ExplicitMods.Count < effect.Value) continue;
-            AddStats(effect.Stats, 1);
-            notes.Add($"{mods.ExplicitMods.Count} explicit modifiers");
-        }
-        IReadOnlyList<int>? consume = null;
-        foreach (var effect in Effects(nodes, AscEffectKind.KeepMap))
-        {
-            if (KeepMap(request, opening, mapIndex, slot, effect.Value, ref mods) is not { } kept) continue;
-            consume = kept;
-            notes.Add("map kept");
-            break;
+            // The portal count is read from the opening's stats after this event: make the total exactly one.
+            int others = mods.Get(Stat.MapPortalLimit) - mods.Fragments.GetValueOrDefault(Stat.MapPortalLimit);
+            mods = mods.WithFragmentStat(Stat.MapPortalLimit, AscTuning.NoReturnPortals - others);
+            portal = _content.PortalVariation;
         }
 
         var content = opening.ContentData?.ToDictionary() ?? new Dictionary<string, string>(StringComparer.Ordinal);
         content[NodesKey] = string.Join('|', nodes.Select(n => n.Id));
         content[StatsKey] = FormatStats(stats);
+        content[PlanKey] = new AscOpening(routeItems, extend, talents.ShipsLog && repeated).Write();
         // Everything is computed: change the request last, all of it or nothing.
-        request.Opening = opening with { Mods = mods, ContentData = content };
-        if (consume is not null) request.ConsumeSlots = consume;
-        _mod.Log($"{AscService.Who(player)}: {nodes[0].Ascendancy.Key} on {opening.Area.Id}: {nodes.Count} node(s), " +
+        request.Opening = opening with { Mods = mods, ContentData = content, PortalVariation = portal };
+        // The Route moves on only once the Map is really open.
+        if (talents.Route)
+            request.OnActivated.Add((who, _) =>
+            {
+                RecordRoute(who, area);
+                return Task.CompletedTask;
+            });
+        _mod.Log($"{AscService.Who(player)}: {nodes[0].Ascendancy.Key} on {area}: {nodes.Count} node(s), " +
             $"stats [{content[StatsKey]}]{(notes.Count > 0 ? ", " + string.Join(", ", notes) : "")}");
     }
 
-    static IEnumerable<AscEffect> Effects(IReadOnlyList<AscNode> nodes, AscEffectKind kind) =>
-        nodes.Select(n => n.Effect).OfType<AscEffect>().Where(e => e.Kind == kind);
-
-    /// <summary>An implicit a Vaal Orb gave (Mods.dat GenerationType 5), not one the map came with (influence, blight).</summary>
-    static bool IsCorruptionImplicit(ItemMod mod) => mod.Section == ModSection.Implicit
-        && global::Program.Items.Mods.ByHash(mod.Hash)?.GenerationType == ItemRolls.CorruptedImplicit;
+    void RecordRoute(Player player, string area)
+    {
+        try
+        {
+            global::Program.WorldOf(player).AccountData.Change(AscCarryStore.Key,
+                current => AscCarryStore.Changed(current, carry => carry with { Route = AscRoute.Open(carry.Route, area).Route }));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _mod.Log($"{AscService.Who(player)}: the Route was not saved: {ex.Message}");
+        }
+    }
 
     /// <summary>GameHooks.MapAtlas: adds the stats the opener's nodes gave the run. Pure (it runs for the area stats and
     /// again for the shown stats).</summary>
@@ -136,6 +145,10 @@ internal sealed class AscEffects
         foreach (var (name, value) in ParseStats(text))
             if (global::Program.Stats.Key(name) is uint id)
                 atlas[id] = (int)Math.Clamp((long)atlas.GetValueOrDefault(id) + value, int.MinValue, int.MaxValue);
+        // Ship's Log on a Map of the Route: no shrines. The stat is a bit set, so the bit is set rather than added.
+        if (data.TryGetValue(PlanKey, out string? plan) && AscOpening.Read(plan).NoShrines
+            && ((atlas.GetValueOrDefault(Stat.MapDisableLeagues) + run.Mods.Get(Stat.MapDisableLeagues)) & AscTuning.ShrineLeagueBit) == 0)
+            atlas[Stat.MapDisableLeagues] = atlas.GetValueOrDefault(Stat.MapDisableLeagues) + AscTuning.ShrineLeagueBit;
     }
 
     internal static string FormatStats(IReadOnlyDictionary<string, int> stats) =>
@@ -153,36 +166,6 @@ internal sealed class AscEffects
             if (int.TryParse(pair.AsSpan(eq + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value) && value != 0)
                 yield return (pair[..eq], value);
         }
-    }
-
-    /// <summary>The opening's modifiers without the given stats. A modifier keeps its place (and still counts) with
-    /// whatever else it has; only the named stats go.</summary>
-    static (MapMods Mods, int Removed) RemoveStats(MapMods mods, IReadOnlyList<string> names)
-    {
-        var ids = names.Select(n => global::Program.Stats.Key(n)).OfType<uint>().ToHashSet();
-        if (ids.Count == 0) return (mods, 0);
-        var sum = mods.Stats.ToDictionary();
-        var explicitMods = new List<IReadOnlyDictionary<uint, int>>(mods.ExplicitMods.Count);
-        int removed = 0;
-        foreach (var mod in mods.ExplicitMods)
-        {
-            if (!mod.Keys.Any(ids.Contains))
-            {
-                explicitMods.Add(mod);
-                continue;
-            }
-            var kept = new Dictionary<uint, int>();
-            foreach (var (id, value) in mod)
-            {
-                if (!ids.Contains(id)) { kept[id] = value; continue; }
-                removed++;
-                int left = sum.GetValueOrDefault(id) - value;
-                if (left == 0) sum.Remove(id); else sum[id] = left;
-            }
-            explicitMods.Add(kept);
-        }
-        if (removed == 0) return (mods, 0);
-        return (Rebuild(mods, sum, explicitMods, mods.ExplicitModKinds), removed);
     }
 
     /// <summary>Rolls <paramref name="count"/> more explicit modifiers onto the map, as the Cartography Scarab of Risk
@@ -224,36 +207,4 @@ internal sealed class AscEffects
         FragmentCount = mods.FragmentCount, ScarabCount = mods.ScarabCount, ScarabKinds = mods.ScarabKinds,
         MapRarity = mods.MapRarity, Corrupted = mods.Corrupted, AtlasFamilies = mods.AtlasFamilies, ContentFlags = mods.ContentFlags,
     };
-
-    /// <summary>Regular Atlas map areas: what <see cref="KeepMap"/> may keep.</summary>
-    static bool IsRegularMapArea(ushort hash16) => AtlasProgress.Maps.Any(n =>
-        n.IsNormalMap && !n.RequiresSpecificItem && !n.IsNightmareMap && !n.IsUniqueMap && n.AreaHashes.Contains(hash16));
-
-    /// <summary>Rolls the chance not to consume the map: only a lone regular, non-unique map with nothing attached (no
-    /// implicit, enchantment or other non-explicit modifier: influence, blight, corruption). Returns the slots to consume
-    /// without the map, or null. The device would make an unidentified map's run unidentified only for a consumed map, so
-    /// a kept one gets that here.</summary>
-    static IReadOnlyList<int>? KeepMap(MapOpening request, MapDevice.Opening opening, int mapIndex, MapDevice.Slot slot, int chance, ref MapMods mods)
-    {
-        if (request.Slots.Count(s => s.IsMap) != 1
-            || !slot.BaseId.StartsWith(RegularMapBase, StringComparison.Ordinal)
-            || slot.Rarity == ItemRarity.Unique
-            || slot.SourceItem?.ContentData is { Count: > 0 }
-            || slot.Mods.Any(m => m.Section != ModSection.Explicit)
-            || !IsRegularMapArea(opening.Area.Hash16))
-            return null;
-        var consume = request.ConsumeSlots ?? Enumerable.Range(0, request.Slots.Count).ToList();
-        if (!consume.Contains(mapIndex)) return null;
-        if (global::Game.AreaRng(request.Player).Next(100) >= chance) return null;
-
-        var kept = consume.Where(i => i != mapIndex).ToList();
-        if (!slot.Identified && mods.Get(Stat.MapIsUnidentified) == 0)
-            mods = mods.WithFragmentStats(new Dictionary<uint, int>
-            {
-                [Stat.MapIsUnidentified] = 1,
-                [Stat.MapUnscaledItemDropQuantityPlusPct] =
-                    mods.Fragments.GetValueOrDefault(Stat.MapUnscaledItemDropQuantityPlusPct) + UnidentifiedMapQuantity,
-            });
-        return kept;
-    }
 }

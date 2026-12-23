@@ -14,8 +14,8 @@ public sealed record AscNode(string Id, string Key, string Name, bool Start, IRe
     /// <summary>Stock map stats (Stats.dat names) the node adds to the Maps its owner opens, as an Atlas passive does.</summary>
     public IReadOnlyDictionary<string, int> Stats { get; init; } = new Dictionary<string, int>(StringComparer.Ordinal);
 
-    /// <summary>What the node does to the Map Device activation itself, beyond stats.</summary>
-    public AscEffect? Effect { get; init; }
+    /// <summary>What the node does beyond its stats, as code; null for a node that is stats only.</summary>
+    public AscEffectKind? Effect { get; init; }
 
     // A node and its ascendancy point at each other: compare, hash and print by Id so neither recurses.
     public bool Equals(AscNode? other) =>
@@ -24,23 +24,26 @@ public sealed record AscNode(string Id, string Key, string Name, bool Start, IRe
     public override string ToString() => Id;
 }
 
-/// <summary>The kinds of activation effects a node can have.</summary>
+/// <summary>The mechanics a node can name (<c>"effect"</c> in the file, in snake case). Their numbers are in
+/// <see cref="AscTuning"/>.</summary>
 public enum AscEffectKind
 {
-    /// <summary>The opened map's explicit modifiers lose the stats named in <see cref="AscEffect.Remove"/>.</summary>
-    RemoveMapStats,
-    /// <summary><see cref="AscEffect.Value"/>% chance the device does not consume a regular, non-unique map.</summary>
-    KeepMap,
-    /// <summary>The opened map gets <see cref="AscEffect.Value"/> additional random explicit modifiers.</summary>
-    ExtraMapMod,
-    /// <summary>A corrupted map adds <see cref="AscEffect.Stats"/> once per implicit modifier it has.</summary>
-    PerCorruptedImplicit,
-    /// <summary>A map with at least <see cref="AscEffect.Value"/> explicit modifiers adds <see cref="AscEffect.Stats"/>.</summary>
-    ManyExplicitMods,
+    Route,
+    TerraIncognita,
+    FairWind,
+    Triangulation,
+    PointOfNoReturn,
+    TradeWinds,
+    ShipsLog,
+    VoidHunger,
+    Insatiable,
+    Feast,
+    OnlyTheStrong,
+    MarkedPrey,
+    Numb,
+    VoidTears,
+    EndlessHunger,
 }
-
-/// <summary>A node's activation effect (<see cref="AscEffectKind"/>).</summary>
-public sealed record AscEffect(AscEffectKind Kind, int Value, IReadOnlyDictionary<string, int> Stats, IReadOnlyList<string> Remove);
 
 /// <summary>One Atlas ascendancy: a start node and the passives around it.</summary>
 public sealed record AscAscendancy(string Id, string Key, string Name, string Description, IReadOnlyList<AscNode> Nodes)
@@ -67,7 +70,7 @@ public sealed record AscCosts(int RefundRespecPoints, int RefundGold, int Switch
 /// rather than playing with half the data.</summary>
 public sealed class AscDefinitions
 {
-    public const int SupportedVersion = 1;
+    public const int SupportedVersion = 2;
     const int MaxNodesPerAscendancy = 32;
 
     readonly Dictionary<string, AscNode> _nodes = new(StringComparer.Ordinal);
@@ -266,51 +269,37 @@ public sealed class AscDefinitions
         return result;
     }
 
-    static AscEffect? EffectOf(EffectFile? e, string where)
+    static AscEffectKind? EffectOf(string? name, string where) => name switch
     {
-        if (e is null) return null;
-        AscEffectKind kind = Required(e.Kind, $"{where}: kind") switch
-        {
-            "remove_map_stats" => AscEffectKind.RemoveMapStats,
-            "keep_map" => AscEffectKind.KeepMap,
-            "extra_map_mod" => AscEffectKind.ExtraMapMod,
-            "per_corrupted_implicit" => AscEffectKind.PerCorruptedImplicit,
-            "many_explicit_mods" => AscEffectKind.ManyExplicitMods,
-            var other => throw new FormatException($"{where}: unknown kind '{other}'"),
-        };
-        var stats = StatsOf(e.Stats, $"{where}: stats");
-        var remove = new List<string>();
-        foreach (string? entry in e.Remove ?? [])
-        {
-            string name = entry?.Trim() ?? "";
-            if (!IsStatName(name)) throw new FormatException($"{where}: remove: '{entry}' is not a stat name");
-            if (!remove.Contains(name, StringComparer.Ordinal)) remove.Add(name);
-        }
-        bool ok = kind switch
-        {
-            AscEffectKind.RemoveMapStats => remove.Count > 0 && stats.Count == 0 && e.Value == 0,
-            AscEffectKind.KeepMap => e.Value is >= 1 and <= 100 && stats.Count == 0 && remove.Count == 0,
-            AscEffectKind.ExtraMapMod => e.Value is >= 1 and <= 3 && stats.Count == 0 && remove.Count == 0,
-            AscEffectKind.PerCorruptedImplicit => stats.Count > 0 && e.Value == 0 && remove.Count == 0,
-            AscEffectKind.ManyExplicitMods => e.Value is >= 1 and <= 20 && stats.Count > 0 && remove.Count == 0,
-            _ => false,
-        };
-        if (!ok) throw new FormatException($"{where}: value, stats or remove do not fit kind '{e.Kind}'");
-        return new AscEffect(kind, e.Value, stats, remove);
-    }
+        null => null,
+        "route" => AscEffectKind.Route,
+        "terra_incognita" => AscEffectKind.TerraIncognita,
+        "fair_wind" => AscEffectKind.FairWind,
+        "triangulation" => AscEffectKind.Triangulation,
+        "point_of_no_return" => AscEffectKind.PointOfNoReturn,
+        "trade_winds" => AscEffectKind.TradeWinds,
+        "ships_log" => AscEffectKind.ShipsLog,
+        "void_hunger" => AscEffectKind.VoidHunger,
+        "insatiable" => AscEffectKind.Insatiable,
+        "feast" => AscEffectKind.Feast,
+        "only_the_strong" => AscEffectKind.OnlyTheStrong,
+        "marked_prey" => AscEffectKind.MarkedPrey,
+        "numb" => AscEffectKind.Numb,
+        "void_tears" => AscEffectKind.VoidTears,
+        "endless_hunger" => AscEffectKind.EndlessHunger,
+        _ => throw new FormatException($"{where}: unknown effect '{name}'"),
+    };
 
-    /// <summary>Every stat name the file uses (node stats, effect stats and removed stats), for the load check.</summary>
+    /// <summary>Every stat name the file uses, for the load check.</summary>
     public IEnumerable<string> StatNames() =>
-        Ascendancies.SelectMany(a => a.Nodes).SelectMany(n => n.Stats.Keys
-            .Concat(n.Effect?.Stats.Keys ?? []).Concat(n.Effect?.Remove ?? [])).Distinct(StringComparer.Ordinal);
+        Ascendancies.SelectMany(a => a.Nodes).SelectMany(n => n.Stats.Keys).Distinct(StringComparer.Ordinal);
 
     internal sealed record DefinitionsFile(int Version, PointsFile? Points, CostsFile? Costs, List<AscendancyFile>? Ascendancies);
     internal sealed record PointsFile(int AtlasComplete, int Voidstones, int Max);
     internal sealed record CostsFile(int RefundRespecPoints, int RefundGold, int SwitchOrbs, int SwitchGold);
     internal sealed record AscendancyFile(string? Id, string? Key, string? Name, string? Description, List<NodeFile>? Nodes);
     internal sealed record NodeFile(string? Id, string? Key, string? Name, bool Start, List<string>? Links, List<string>? Text,
-        string? PassiveSkillId, Dictionary<string, int>? Stats = null, EffectFile? Effect = null);
-    internal sealed record EffectFile(string? Kind, int Value = 0, Dictionary<string, int>? Stats = null, List<string>? Remove = null);
+        string? PassiveSkillId, Dictionary<string, int>? Stats = null, string? Effect = null);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

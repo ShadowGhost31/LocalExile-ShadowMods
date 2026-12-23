@@ -257,6 +257,20 @@ internal sealed class AscBridge
     }
 
     /// <summary>Sends one message of the channel; false when the player is leaving (nothing sent).</summary>
+    /// <summary>The Void Hunger vessel; see <see cref="AtlasAscHunger"/>.</summary>
+    public Task<bool> SendHunger(Player player, int current, int max, bool feast, int feastSeconds)
+    {
+        string json = Json(w =>
+        {
+            w.WriteNumber("current", current);
+            w.WriteNumber("max", max);
+            w.WriteBoolean("feast", feast);
+            w.WriteNumber("feastSeconds", feastSeconds);
+        });
+        return Send(player, nameof(AtlasAscHunger), json,
+            $"0x02c9 atlasascendancy hunger {current}/{max}{(feast ? " feast" : "")}");
+    }
+
     async Task<bool> Send(Player player, string type, string json, string label)
     {
         if (player.Closed || player.LeavingArea) return false;

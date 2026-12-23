@@ -10,7 +10,7 @@
           "fields": {
             "Name": "The Cartographer",
             "FlavourText": "",
-            "BackgroundImage": "Art/2DArt/UIImages/InGame/Classes/Dex/Pathfinder/PassiveSkillScreenBackground"
+            "BackgroundImage": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerBackground"
           }
         },
         {
@@ -19,7 +19,7 @@
           "fields": {
             "Name": "The Voidbound",
             "FlavourText": "",
-            "BackgroundImage": "Art/2DArt/UIImages/InGame/Classes/Int/Occultist/PassiveSkillScreenBackground"
+            "BackgroundImage": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundBackground"
           }
         }
       ]
@@ -32,7 +32,7 @@
           "fields": {
             "Name": "The Cartographer",
             "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/damage.dds",
-            "FlavourText": "2% increased Maps found in your Maps",
+            "FlavourText": "Route: 4% increased Quantity of Items found in your Maps for each of the last 5 different Maps you opened\r\nA Map that is still on your Route has 20% less Items, and the Route is lost",
             "PassiveSkillGraphId": 45960,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
             "IsAscendancyStartingNode": true,
@@ -48,16 +48,16 @@
           }
         },
         {
-          "key": "AtlasAsc_Cartographer_A1",
+          "key": "AtlasAsc_Cartographer_C1",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Precise Coordinates",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ModifierTier.dds",
-            "FlavourText": "Maps you open have no Thorns or \"no regeneration\" modifiers",
+            "Name": "Terra Incognita",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C1.dds",
+            "FlavourText": "Maps you open have 2 additional random Modifiers\r\n3% increased Quantity of Items found in your Maps per Modifier\r\nModifiers of your Maps have 25% increased Effect",
             "PassiveSkillGraphId": 45961,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
             "IsAscendancyStartingNode": false,
-            "IsNotable": false,
+            "IsNotable": true,
             "Stats": [],
             "Stat1Value": 0,
             "Stat2Value": 0,
@@ -69,12 +69,12 @@
           }
         },
         {
-          "key": "AtlasAsc_Cartographer_A2",
+          "key": "AtlasAsc_Cartographer_C2",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Unchanging Borders",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/Mapnotable2.dds",
-            "FlavourText": "12% chance for the Map Device not to consume a non-unique Map",
+            "Name": "Fair Wind",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C2.dds",
+            "FlavourText": "25% more Items found during the first 3 minutes in your Maps\r\nAfter 3 minutes: 25% less Items found, and Monsters are 15% faster",
             "PassiveSkillGraphId": 45962,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
             "IsAscendancyStartingNode": false,
@@ -90,16 +90,16 @@
           }
         },
         {
-          "key": "AtlasAsc_Cartographer_B1",
+          "key": "AtlasAsc_Cartographer_C3",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Charted Route",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/BossMapDrops.dds",
-            "FlavourText": "Map Bosses have 25% chance to drop an additional Map",
+            "Name": "Triangulation",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C3.dds",
+            "FlavourText": "Your Maps contain 3 Survey Beacons; stand next to one for 2 seconds to light it\r\n10% more Items found per lit Beacon\r\nMonsters have 12% more Life and deal 8% more Damage per lit Beacon",
             "PassiveSkillGraphId": 45963,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
             "IsAscendancyStartingNode": false,
-            "IsNotable": false,
+            "IsNotable": true,
             "Stats": [],
             "Stat1Value": 0,
             "Stat2Value": 0,
@@ -111,12 +111,12 @@
           }
         },
         {
-          "key": "AtlasAsc_Cartographer_B2",
+          "key": "AtlasAsc_Cartographer_C4",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Surveyed Ground",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/Mapnotable3.dds",
-            "FlavourText": "25% increased Maps found in your Maps",
+            "Name": "Point of No Return",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C4.dds",
+            "FlavourText": "35% more Items found in your Maps\r\nYour Maps have only one Portal",
             "PassiveSkillGraphId": 45964,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
             "IsAscendancyStartingNode": false,
@@ -132,12 +132,12 @@
           }
         },
         {
-          "key": "AtlasAsc_Cartographer_C1",
+          "key": "AtlasAsc_Cartographer_C5",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Clean Canvas",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ScarabNode1.dds",
-            "FlavourText": "15% increased quantity of Scarabs found in your Maps",
+            "Name": "Trade Winds",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C5.dds",
+            "FlavourText": "20% more Gold found in your Maps\r\n10% less Currency found in your Maps\r\nWith Terra Incognita and Fair Wind: Fair Wind lasts 15 seconds longer per Map Modifier above 4",
             "PassiveSkillGraphId": 45965,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
             "IsAscendancyStartingNode": false,
@@ -153,16 +153,58 @@
           }
         },
         {
-          "key": "AtlasAsc_Cartographer_C2",
+          "key": "AtlasAsc_Cartographer_C6",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Creator's Design",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ScarabNotable1.dds",
-            "FlavourText": "Map Bosses drop an additional Scarab",
+            "Name": "Ship's Log",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C6.dds",
+            "FlavourText": "Maps not on your Route contain an additional Shrine\r\nMaps on your Route contain no Shrines\r\nWith Fair Wind and Triangulation: Fair Wind lasts 30 seconds longer per lit Beacon",
             "PassiveSkillGraphId": 45966,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
             "IsAscendancyStartingNode": false,
-            "IsNotable": true,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_C7",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Glittering Shores",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C7.dds",
+            "FlavourText": "40% increased Rarity of Items found in your Maps\r\n30% reduced Quantity of Items found in your Maps",
+            "PassiveSkillGraphId": 45967,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Cartographer_C8",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Sealed Orders",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/C8.dds",
+            "FlavourText": "Bosses of your Maps drop an additional Scarab\r\nBosses of your Maps have 30% increased Life and 15% increased Damage",
+            "PassiveSkillGraphId": 45968,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Cartographer",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
             "Stats": [],
             "Stat1Value": 0,
             "Stat2Value": 0,
@@ -179,7 +221,7 @@
           "fields": {
             "Name": "The Voidbound",
             "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/damage.dds",
-            "FlavourText": "1% increased quantity of Items found in your Maps",
+            "FlavourText": "Rare Monsters killed grant 1 Void Hunger and Unique Monsters 3, up to 10\r\nLose 1 Void Hunger every 8 seconds without such a kill\r\n2% more Items found and 2% more Damage taken per Void Hunger",
             "PassiveSkillGraphId": 45970,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
             "IsAscendancyStartingNode": true,
@@ -198,13 +240,13 @@
           "key": "AtlasAsc_Voidbound_A1",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Ravenous Deep",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ItemQuantity.dds",
-            "FlavourText": "Maps you open have 1 additional random modifier\r\n4% increased quantity of Items found in your Maps",
+            "Name": "Insatiable",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/A1.dds",
+            "FlavourText": "Maximum Void Hunger is 20\r\nVoid Hunger is lost twice as fast\r\nYou do not regenerate Life while above 10 Void Hunger",
             "PassiveSkillGraphId": 45971,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
             "IsAscendancyStartingNode": false,
-            "IsNotable": false,
+            "IsNotable": true,
             "Stats": [],
             "Stat1Value": 0,
             "Stat2Value": 0,
@@ -219,10 +261,52 @@
           "key": "AtlasAsc_Voidbound_A2",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Price of Knowledge",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/MapBossnotable1.dds",
-            "FlavourText": "Map Bosses have 60% more Life\r\nMap Bosses drop 3 additional Currency Items\r\nMap Bosses drop 30% more Items",
+            "Name": "Blood Trail",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/A2.dds",
+            "FlavourText": "60% increased number of Rare Monster packs in your Maps\r\nRare Monsters in your Maps have 1 additional Modifier",
             "PassiveSkillGraphId": 45972,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_A3",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Feast",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/A3.dds",
+            "FlavourText": "At maximum Void Hunger, Feast for 10 seconds: 50% more Items found\r\nMonsters are 25% faster during the Feast\r\nAfter it you have no Void Hunger and gain none for 20 seconds",
+            "PassiveSkillGraphId": 45973,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_A4",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Only the Strong",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/A4.dds",
+            "FlavourText": "Rare Monsters in your Maps drop three times as many Items\r\nNormal Monsters in your Maps drop nothing\r\nRare Monsters have 60% more Life and deal 30% more Damage",
+            "PassiveSkillGraphId": 45974,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
             "IsAscendancyStartingNode": false,
             "IsNotable": true,
@@ -240,13 +324,13 @@
           "key": "AtlasAsc_Voidbound_B1",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Hairline Faults",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ItemQuantityandRarity.dds",
-            "FlavourText": "Corrupted Maps you open have 8% increased Item Rarity per implicit modifier",
-            "PassiveSkillGraphId": 45973,
+            "Name": "Marked Prey",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/B1.dds",
+            "FlavourText": "A Void pack hunts you every 45 seconds, up to 8 per Map\r\nKilling its leader grants 3 Void Hunger\r\nA leader still alive after 20 seconds devours 5 Void Hunger and leaves",
+            "PassiveSkillGraphId": 45975,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
             "IsAscendancyStartingNode": false,
-            "IsNotable": false,
+            "IsNotable": true,
             "Stats": [],
             "Stat1Value": 0,
             "Stat2Value": 0,
@@ -261,31 +345,10 @@
           "key": "AtlasAsc_Voidbound_B2",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Eyes Beyond the Veil",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/ElderShaperNotable2.dds",
-            "FlavourText": "25% increased effect of Eldritch Altar upsides in your Maps",
-            "PassiveSkillGraphId": 45974,
-            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
-            "IsAscendancyStartingNode": false,
-            "IsNotable": true,
-            "Stats": [],
-            "Stat1Value": 0,
-            "Stat2Value": 0,
-            "HasHardmodeAlternate": false,
-            "NameHardmode": "",
-            "StatsHardmode": [],
-            "Stat1ValueHardmode": 0,
-            "Stat2ValueHardmode": 0
-          }
-        },
-        {
-          "key": "AtlasAsc_Voidbound_C1",
-          "cloneFromId": "atlas_map_tier_1_3",
-          "fields": {
-            "Name": "Hollow Champions",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/RareMonstersnode.dds",
-            "FlavourText": "Rare Monsters in your Maps have 1 additional modifier\r\n20% more Rare Monster packs in your Maps",
-            "PassiveSkillGraphId": 45975,
+            "Name": "Numb",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/B2.dds",
+            "FlavourText": "Void Hunger does not increase Damage taken\r\n4% less Recovery of Life and Energy Shield from all sources per Void Hunger",
+            "PassiveSkillGraphId": 45976,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
             "IsAscendancyStartingNode": false,
             "IsNotable": false,
@@ -300,13 +363,34 @@
           }
         },
         {
-          "key": "AtlasAsc_Voidbound_C2",
+          "key": "AtlasAsc_Voidbound_B3",
           "cloneFromId": "atlas_map_tier_1_3",
           "fields": {
-            "Name": "Glutted Abyss",
-            "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/AtlasTrees/AbyssNotable5.dds",
-            "FlavourText": "Map Bosses of Maps with 6 or more explicit modifiers drop 2 additional Currency Items and an additional Scarab",
-            "PassiveSkillGraphId": 45976,
+            "Name": "Void Tears",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/B3.dds",
+            "FlavourText": "With at least 5 Void Hunger, Rare Monsters killed have 20% chance to leave a Void Tear for 8 seconds\r\nMonsters killed inside it drop 40% more Items\r\nIt costs 3 Void Hunger; inside it you are 40% slower and lose 6% of Life per second",
+            "PassiveSkillGraphId": 45977,
+            "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
+            "IsAscendancyStartingNode": false,
+            "IsNotable": false,
+            "Stats": [],
+            "Stat1Value": 0,
+            "Stat2Value": 0,
+            "HasHardmodeAlternate": false,
+            "NameHardmode": "",
+            "StatsHardmode": [],
+            "Stat1ValueHardmode": 0,
+            "Stat2ValueHardmode": 0
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound_B4",
+          "cloneFromId": "atlas_map_tier_1_3",
+          "fields": {
+            "Name": "Endless Hunger",
+            "Icon_DDSFile": "Art/Textures/Interface/2D/2DArt/SkillIcons/passives/Mods/atlasascendancy/B4.dds",
+            "FlavourText": "Void Hunger is not lost over time and is kept between Maps\r\nOnly completed Maps grant Void Hunger, 1 each\r\nDeath burns all Void Hunger",
+            "PassiveSkillGraphId": 45978,
             "AscendancyKey": "$ref:Ascendancy:AtlasAsc_Voidbound",
             "IsAscendancyStartingNode": false,
             "IsNotable": true,
@@ -318,6 +402,40 @@
             "StatsHardmode": [],
             "Stat1ValueHardmode": 0,
             "Stat2ValueHardmode": 0
+          }
+        }
+      ]
+    },
+    "PassiveSkillTreeUIArtAscendancy": {
+      "append": [
+        {
+          "key": "AtlasAsc_Cartographer",
+          "cloneFromId": "Default",
+          "fields": {
+            "StartNode": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerMiddle",
+            "PassiveFrameNormal": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerFrameSmallNormal",
+            "PassiveFrameCanAllocate": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerFrameSmallCanAllocate",
+            "PassiveFrameActive": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerFrameSmallAllocated",
+            "PassiveFrameMask": "Art/2DArt/UIEffects/PassiveSkillScreen/Mods/atlasascendancy/CartographerFrameSmallMask.dds",
+            "NotableFrameNormal": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerFrameLargeNormal",
+            "NotableFrameCanAllocate": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerFrameLargeCanAllocate",
+            "NotableFrameActive": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/CartographerFrameLargeAllocated",
+            "NotableFrameMask": "Art/2DArt/UIEffects/PassiveSkillScreen/Mods/atlasascendancy/CartographerFrameLargeMask.dds"
+          }
+        },
+        {
+          "key": "AtlasAsc_Voidbound",
+          "cloneFromId": "Default",
+          "fields": {
+            "StartNode": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundMiddle",
+            "PassiveFrameNormal": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundFrameSmallNormal",
+            "PassiveFrameCanAllocate": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundFrameSmallCanAllocate",
+            "PassiveFrameActive": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundFrameSmallAllocated",
+            "PassiveFrameMask": "Art/2DArt/UIEffects/PassiveSkillScreen/Mods/atlasascendancy/VoidboundFrameSmallMask.dds",
+            "NotableFrameNormal": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundFrameLargeNormal",
+            "NotableFrameCanAllocate": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundFrameLargeCanAllocate",
+            "NotableFrameActive": "Art/2DArt/UIImages/InGame/Mods/atlasascendancy/VoidboundFrameLargeAllocated",
+            "NotableFrameMask": "Art/2DArt/UIEffects/PassiveSkillScreen/Mods/atlasascendancy/VoidboundFrameLargeMask.dds"
           }
         }
       ]

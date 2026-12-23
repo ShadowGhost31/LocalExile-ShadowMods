@@ -31,6 +31,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     // After an answer the panel is rebuilt where the player just clicked (Allocate becomes Refund, Confirm becomes the
     // tree): actions stay off for a moment so a double click does not become a second, different change.
     static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(400);
+    static readonly TimeSpan AreaRetryTime = TimeSpan.FromSeconds(2);
 
     IClientContext? _context;
     AscPanel? _panel;
@@ -73,6 +74,10 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     // The state may be old (another character, another Atlas tree, another connection) until the server answers.
     bool _stale;
     bool _unloading;
+    // The Void Hunger vessel; null where the host cannot have it.
+    AscVessel? _vessel;
+    IDisposable? _areaAsk;
+    int _statesSeen;
 
     public void Load(IClientContext context)
     {
@@ -90,6 +95,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         context.Game.Screens.ScreenChanged += OnScreenChanged;
         context.Game.Screens.PreGameScreenChanged += OnPreGameScreenChanged;
         context.Game.Lifecycle.Disconnected += OnDisconnected;
+        _vessel = CreateVessel(context);
         // A reload while in game: ask now, so the button is ready when the Atlas opens.
         if (context.Game.Screens.IsInGame) Request();
         context.Logger.Info("Atlas Ascendancy client loaded (button on the Atlas passive tree header).");
@@ -126,6 +132,10 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
         _settle = null;
         _staleTimeout?.Dispose();
         _staleTimeout = null;
+        _vessel?.Dispose();
+        _vessel = null;
+        _areaAsk?.Dispose();
+        _areaAsk = null;
         _panel?.Dispose();
         _panel = null;
         _button?.Dispose();
@@ -155,6 +165,47 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
             ctx.Logger.Error($"Atlas Ascendancy: cannot use the native Atlas ascendancy wheels ({ex.Message}); the panel shows the passives.");
             return null;
         }
+    }
+
+    // ---- the Void Hunger vessel ----
+
+    AscVessel? CreateVessel(IClientContext ctx)
+    {
+        try
+        {
+            return VesselProbe.Create(ctx, OnAreaEntered);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            ctx.Logger.Warn("Atlas Ascendancy: this LECE host cannot draw the Void Hunger vessel; everything else works.");
+            return null;
+        }
+#pragma warning disable CA1031 // The vessel is decoration: a failing host must not stop the mod from loading.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            ctx.Logger.Warn($"Atlas Ascendancy: cannot set up the Void Hunger vessel ({ex.Message}); everything else works.");
+            return null;
+        }
+    }
+
+    /// <summary>A new area is a new connection: the server sends the vessel only after we have spoken on it.</summary>
+    void OnAreaEntered()
+    {
+        if (_context is not { } ctx) return;
+        _areaAsk?.Dispose();
+        int seen = _statesSeen;
+        _areaAsk = ctx.Scheduler.RunAfter(TimeSpan.FromMilliseconds(RequestSpacingMs), () =>
+        {
+            if (_unloading) return;
+            Request();
+            // A request the server dropped is not answered: ask once more.
+            _areaAsk = ctx.Scheduler.RunAfter(AreaRetryTime, () =>
+            {
+                _areaAsk = null;
+                if (!_unloading && _statesSeen == seen) Request();
+            });
+        });
     }
 
     // ---- the game's choice window (the first choice, and picking the ascendancy to change to) ----
@@ -358,6 +409,7 @@ public sealed class AtlasAscendancyClientMod : IClientMod, IAscCommands, IWheelO
     void OnState(AtlasAscState? state)
     {
         if (state is null || _context is not { } ctx) return;
+        _statesSeen++;
         // "internal" and "busy" answers carry no state (older servers sent them as states), and a state older than the
         // one held (by Rev) is dropped: keep the one we have, use only the answer.
         bool carriesState = state.Code is not (AtlasAscProtocol.CodeInternal or AtlasAscProtocol.CodeBusy)
