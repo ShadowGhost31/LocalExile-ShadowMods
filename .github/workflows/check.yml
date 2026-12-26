@@ -45,7 +45,7 @@ jobs:
           done
 
   server:
-    name: Server halves build against LocalExile v0.9.1-beta
+    name: Server halves build against LocalExile v0.10.0-beta
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,12 +53,12 @@ jobs:
         with:
           path: repo
           persist-credentials: false
-      # The oldest LocalExile in the mods' compatibleClientVersions (tag v0.9.1-beta). Only the projects a server half
+      # The oldest LocalExile in the mods' compatibleClientVersions (tag v0.10.0-beta). Only the projects a server half
       # compiles against are checked out.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: LocalExile/LocalExile
-          ref: 4069a1d2c9633117458759676ef5ed8f7b8a3d65 # v0.9.1-beta
+          ref: 48530ee95e0acfa4358395f6f354f81038ebcb36 # v0.10.0-beta
           path: LocalExile
           sparse-checkout: |
             src/GameServer.Core

@@ -1,12 +1,12 @@
 # Atlas Ascendancy
 
-> **Status: in development, not released.** Points, the choice, allocation, refunds, changes and the map effects work
-> on the server, through the `/atlasasc` chat command. The client half (the ascendancy wheel in the Atlas passive tree)
-> needs LocalExile Client Extender features that are not released yet; until they are, it falls back to a temporary
-> panel.
+> **Needs the next build of LocalExile Client Extender (LECE), newer than 1.9.0**, LocalExile `v0.10.0-beta` or later
+> and client 3.29.3d. LECE 1.9.0 has no Atlas ascendancy support: it refuses the client half and its game data. The
+> support is merged into LECE `main`
+> ([#107](https://github.com/LocalExile/LocalExile-ClientExtender/pull/107)) and comes with the next LECE release.
 
-A separate ascendancy for the Atlas, with its own points. The finished mod shows it in the Atlas passive tree the way a
-character's ascendancy is shown in the character tree.
+A separate ascendancy for the Atlas, with its own points. It is shown in the Atlas passive tree the way a character's
+ascendancy is shown in the character tree.
 
 - **Unlock:** complete the bonus objective of every regular Atlas map (no unique, Nightmare or item-only maps). You are
   told in chat, and choose between **The Cartographer** (order and control) and **The Voidbound** (risk and
@@ -96,34 +96,29 @@ come back from Atlas progress, the choice and allocations do not.
 
 ## Compatibility
 
-- The server half works with any client and needs no LocalExile change. Its state is one key per account and league
+- The server half works with any client, through `/atlasasc`. Its state is one key per account and league
   (`atlasascendancy.state`); it never changes the Atlas keys, Atlas points or `AtlasPointRules.PointsHook`.
 - Map effects add to a map's Atlas stats when it opens, so they stack with Atlas passives and other mods that add map
   modifiers.
-- The client half (`Client/`, a LECE native client mod, optional) adds a button with the points spent and earned to the
-  Atlas passive tree header. With the experimental LECE native chooser, the first choice is offered when an eligible
-  player opens the Atlas tree, and the header button opens the same window again, to choose or to change. A change is
-  then confirmed in the game's own confirmation window, which shows both prices and what you have. The mod's own panel
-  is only the fallback, for hosts without the chooser or when one of those windows cannot open. A LECE build with the
-  Atlas ascendancy
-  service also shows the chosen ascendancy as a wheel in the Atlas tree: click a highlighted passive to allocate it, or
-  use the Atlas tree's refund mode (Atlas Refund Points) or gold respec mode to refund one. Where that service also draws
-  the game's own ascendancy button and points box, the button on the wheel's edge opens and closes the wheel (it starts
-  closed), the Atlas header shows "N Ascendancy Points Left" (hidden at 0), and the header button no longer shows the
-  points. Other LECE builds, or client data without the wheel, fall back to the panel, which then lists the passives
-  itself. The mod talks to the server on
-  its own channel (`AtlasAscendancyContract.cs`, PLAN.md 6.5); the server leaves LECE's own handshake to LocalExile and
-  sends nothing to a client that has not spoken on that channel.
+- The client half (`Client/`, a LECE native client mod) offers the first choice in the game's ascendancy window when an
+  eligible player opens the Atlas tree. The mod's button in the Atlas tree header opens the same window again, to choose
+  or to change. A change is then confirmed in the game's own confirmation window, which shows both prices and what you
+  have.
+- The chosen ascendancy is a wheel in the Atlas tree. The button on its edge opens and closes it (it starts closed), and
+  the header shows "N Ascendancy Points Left" (hidden at 0). Click a highlighted passive to allocate it, or use the Atlas
+  tree's refund mode (Atlas Refund Points) or gold respec mode to refund one.
+- When LECE cannot show the wheel or one of those windows, the mod's own panel replaces it.
+- The mod talks to the server on its own channel (`AtlasAscendancyContract.cs`, PLAN.md 6.5); the server leaves LECE's
+  own handshake to LocalExile and sends nothing to a client that has not spoken on that channel.
 - Client data (`client-assets/`, 3.29.3d only): `patches/atlasascendancy.datpatch.json` appends one `Ascendancy` row
   per ascendancy and one `PassiveSkills` row per passive (row Id = passive id in `definitions.json`). `Metadata/AtlasSkillGraphs/AtlasSkillGraph.psg` is the stock 3.29.3d Atlas graph with
   one group per ascendancy appended, linked as in `definitions.json` and not connected to the Atlas tree. Both come
   from `definitions.json`: change a passive's name, text or links there and in both files together. The graph is a
   whole-file replacement, so another mod replacing the Atlas graph conflicts with this one.
-- Installing the client data needs a LECE build that appends class-less `Ascendancy` rows and Atlas ascendancy
-  `PassiveSkills` rows (LECE `DAT037`/`DAT038`), and one
-  that lets a mod bring its own node frames (`DAT039`). It changes the client's game data, so a server with it admits only
-  clients with the same content, and its Gateway must skip class-less `Ascendancy` rows (LocalExile pull request
-  [#2547](https://github.com/LocalExile/LocalExile/pull/2547), merged after v0.9.1-beta).
+- The client data uses LECE's rules for class-less `Ascendancy` rows (`DAT037`), Atlas ascendancy `PassiveSkills` rows
+  (`DAT038`) and a mod's own node frames (`DAT039`), all new after LECE 1.9.0. It changes the client's game data, so a
+  server with it admits only clients with the same content, and its Gateway must skip class-less `Ascendancy` rows
+  (LocalExile pull request [#2547](https://github.com/LocalExile/LocalExile/pull/2547), in v0.10.0-beta).
 - `patches/atlasascendancy-world.datpatch.json` adds the Void monsters, the portal, the black hole and the beacon. When
   the server does not have them, it uses stock stand-ins. The models and textures are the mod's own.
 - The vessel is drawn by LECE's overlay, which needs the DirectX 12 or Vulkan renderer. It hides behind the windows LECE
@@ -131,4 +126,5 @@ come back from Atlas progress, the choice and allocations do not.
 - The client half loads only on 3.29.3d (its data and the wheel are built for that client); on 3.29.3c use `/atlasasc`.
 - The mod does not use Atlas Tree Expansion.
 
-The server half requires LocalExile 0.9.1-beta or later; the client data also needs the Gateway change above.
+Checked in game on LocalExile `v0.10.0-beta` with a LECE built from `main` (`26dc99c`), client 3.29.3d, 1600x900. Other
+resolutions, and an Atlas cluster jewel socketed next to an open wheel, were not checked.

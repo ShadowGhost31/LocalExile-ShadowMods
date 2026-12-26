@@ -4,7 +4,7 @@
     {
       "id": "atlasascendancy",
       "version": "0.3.0",
-      "compatibleClientVersions": ["0.9.1-beta"],
+      "compatibleClientVersions": ["0.10.0-beta"],
       "path": "mods/atlasascendancy"
     }
   ]

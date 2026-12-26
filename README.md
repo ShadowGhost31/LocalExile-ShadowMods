@@ -10,23 +10,23 @@ Exile 3.29 client.
 
 | Mod | Version | What it does | Status |
 |---|---|---|---|
-| [Atlas Ascendancy](mods/atlasascendancy/) (`atlasascendancy`) | 0.3.0 | A separate Atlas ascendancy with its own points, unlocked by completing the Atlas and socketing four Voidstones. Choose, allocate and refund in a panel on the Atlas passive tree or with /atlasasc; the effects apply to maps you open. | In development, not released |
+| [Atlas Ascendancy](mods/atlasascendancy/) (`atlasascendancy`) | 0.3.0 | A separate Atlas ascendancy with its own points, unlocked by completing the Atlas and socketing four Voidstones. Choose, allocate and refund on its own wheel in the Atlas passive tree or with /atlasasc; the effects apply to maps you open. | Released; needs the LECE build after 1.9.0 |
 
 ### Atlas Ascendancy status
 
-- **Server half: works.** Points, the choice, allocation, refunds, changes and the map effects, through the `/atlasasc`
-  chat command ([mod README](mods/atlasascendancy/README.md)). It compiles against LocalExile `v0.9.1-beta`.
-- **Client half: waiting for LocalExile-ClientExtender (LECE).** The native Atlas ascendancy wheel in the Atlas passive
-  tree needs LECE features that are not in a LECE release yet. Until then the client half falls back to a temporary
-  panel.
-- **No release yet.** The first release will follow the LECE release that ships those features.
+- **Needs the next LECE build, newer than 1.9.0.** The Atlas ascendancy wheel, the choice window and the mod's own rows
+  and node frames come from LocalExile-ClientExtender (LECE) pull request
+  [#107](https://github.com/LocalExile/LocalExile-ClientExtender/pull/107). It is merged, but no LECE release has it yet;
+  LECE 1.9.0 does not. Until that release, only a LECE built from its `main` branch can run the client half.
+- **Needs LocalExile `v0.10.0-beta` or later.**
+- **Client 3.29.3d only** for the wheel, the models and the vessel. The server half and `/atlasasc` work with any client
+  ([mod README](mods/atlasascendancy/README.md)).
 
 ## Install
 
-Once a release exists:
-
-- **Waypoint:** find the mod under **Browse** and install it there.
-- **By hand (server half):** download `<id>-<version>.zip` from this repository's Releases and unpack its contents
+- **Waypoint:** install LECE first, in a version the mod accepts, then the mod's release ZIP. Waypoint refuses the mod
+  while the installed LECE is too old.
+- **By hand (server half only):** download `<id>-<version>.zip` from this repository's Releases and unpack its contents
   into `Mods/Binaries/<id>/` of your LocalExile install (`mod.json` directly inside that folder). In game, `/mod` lists
   the installed mods; `/mod_disable <id>` and `/mod_enable <id>` turn one off or on.
 
@@ -74,7 +74,7 @@ python -E -s <Archives>/catalogue/discover.py check --local mods/atlasascendancy
 A release is a normal (not draft, not pre-release) GitHub release tagged `<id>-v<version>` with `<id>-<version>.zip`
 attached, for the commit whose `mod.json` and `mods.json` carry that version ([Archives author
 guide](https://github.com/LocalExile/Archives/blob/main/catalogue/AUTHORS.md)). The `Check` workflow runs the same
-checker on every push and pull request and builds each server half against LocalExile `v0.9.1-beta`; it publishes
+checker on every push and pull request and builds each server half against LocalExile `v0.10.0-beta`; it publishes
 nothing.
 
 ## Repository layout

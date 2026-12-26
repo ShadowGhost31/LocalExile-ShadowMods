@@ -630,7 +630,8 @@ client folder was never changed.
 - Upstream hooks name no mod: S6 is "Atlas window opened" for any subscriber.
 - Changes this mod needs in LocalExile or LocalExile Client Extender go as general hooks in pull requests to those
   repositories. A release of this repository names the LocalExile and LECE versions it needs
-  (`compatibleClientVersions`, `nativeClient.sdkVersionRange`) and comes only after those versions are out.
+  (`compatibleClientVersions`, `nativeClient.sdkVersionRange`). 0.3.0 came before the LECE release it needs, on purpose;
+  its range starts at the next one (1.9.1).
 - Mod changes stay inside `mods/atlasascendancy/`; the version goes up with every release.
 
 ## Appendix A: UI strings (draft)
