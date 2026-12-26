@@ -5,8 +5,8 @@
 Writes <out>/<id>-<version>.zip and <id>-<version>.zip.sha256 (default out: out/package/ in this repository).
 The ZIP holds, at its top level: mod.json, the built server assembly and the files the server build copies beside it
 (definitions.json, settings.json, icon.png, Leagues/, sql/), README.md, and for a mod with a client half the
-nativeClient assembly plus exactly the payload files mod.json declares. Rules: catalogue/AUTHORS.md in
-https://github.com/LocalExile/Archives.
+nativeClient assembly plus every payload file: those mod.json declares and those in the mod's own Mods/<id>/ folders,
+which LECE installs without a declaration. Rules: catalogue/AUTHORS.md in https://github.com/LocalExile/Archives.
 
 --localexile is the LocalExile checkout the server half compiles against. Its referenced projects (GameServer.*, the
 Game module and modules such as Atlas) are built inside that checkout, so do not point it at a checkout whose Gateway
@@ -148,8 +148,12 @@ def collect(folder, manifest, mod_id, server_out, client_out):
         if (folder / payload).is_dir():
             for path in sorted((folder / payload).rglob("*")):
                 name = f"{payload}/{path.relative_to(folder / payload).as_posix()}"
-                if path.is_file() and name not in entries:
-                    left_out.append(name + " (not declared in nativeClient)")
+                if not path.is_file() or name in entries:
+                    continue
+                # LECE refuses a payload file that is neither declared nor under Mods/<id>/ (PAY003).
+                if f"/mods/{mod_id}/".lower() not in name.lower():
+                    fail(f"{name} is neither declared in nativeClient nor under a Mods/{mod_id}/ folder")
+                entries[name] = path
     for name in left_out:
         print(f"  left out: {name}")
     return entries
